@@ -825,7 +825,7 @@
     { id: 'singularity', name: 'Сингулярность', icon: '🌀', baseCost: 20000000, rate: 100000, desc: 'Добывает 100K д/сек' },
   ];
   const COST_GROWTH = 1.15;
-  const VERSION = '1.36.0';
+  const VERSION = '1.37.0';
   // ---------- click upgrades (v1.26.0) ----------
   const CLICK_UPGRADES = [
     { id: 'cu1', icon: '👆', name: 'Острый пиксель',    cost: 100,    mult: 2,  desc: 'Клик ×2' },
@@ -1178,6 +1178,8 @@
     state.lastSave = Date.now();
     state.boostRateEnd = boostRateEnd;
     state.boostClickEnd = boostClickEnd;
+    state.boostRareEnd = boostRareEnd;
+    state.boostCrazyEnd = boostCrazyEnd;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
   }
 
@@ -1208,6 +1210,8 @@
       }
       boostRateEnd = s.boostRateEnd || 0;
       boostClickEnd = s.boostClickEnd || 0;
+      boostRareEnd = s.boostRareEnd || 0;
+      boostCrazyEnd = s.boostCrazyEnd || 0;
 
       // offline progress
       const away = Date.now() - (s.lastSave || Date.now());
@@ -1254,10 +1258,10 @@
 
   // ---------- boosts & golden data ----------
   // boosts живут в реальном времени (idle-игра: время = реальное)
-  let boostRateEnd = 0, boostClickEnd = 0;
+  let boostRateEnd = 0, boostClickEnd = 0, boostRareEnd = 0, boostCrazyEnd = 0;
   let boostChipTicker = 0;
-  function boostRate()  { return Date.now() < boostRateEnd  ? 7  : 1; }
-  function boostClick() { return Date.now() < boostClickEnd ? 10 : 1; }
+  function boostRate()  { return (Date.now() < boostRateEnd  ? 7  : 1) * (Date.now() < boostRareEnd  ? 2 : 1); }
+  function boostClick() { return (Date.now() < boostClickEnd ? 10 : 1) * (Date.now() < boostCrazyEnd ? 50 : 1); }
 
   let goldNextAt = 0; // застав 10-40с до первого
   let goldActive = false, goldLife = 0, goldClock = 0;
@@ -1283,19 +1287,29 @@
     sfx.gold();
     goldPicks++;
     const r = Math.random();
-    if (r < 0.5) {
+    if (r < 0.43) {
       boostRateEnd = Date.now() + 30000;
       if (!foldOpen['boosts']) { markFoldDirty('boosts'); foldRender(); }
       showToast('✦ ЗОЛОТЫЕ ДАННЫЕ! Frenzy: x7 добыча на 30 сек');
-    } else if (r < 0.8) {
+    } else if (r < 0.68) {
       boostClickEnd = Date.now() + 15000;
       if (!foldOpen['boosts']) { markFoldDirty('boosts'); foldRender(); }
       showToast('✦ ЗОЛОТЫЕ ДАННЫЕ! Шторм кликов: x10 клик на 15 сек');
-    } else {
+    } else if (r < 0.83) {
       const lump = Math.max(rate() * 60, clickValue() * 100);
       state.data += lump; state.total += lump;
       recordJackpot(lump);
       showToast('✦ ЗОЛОТЫЕ ДАННЫЕ! Jackpot: +' + fmt(lump) + ' данных');
+    } else if (r < 0.88) {
+      // rare: x2 добыча на 5 минут
+      boostRareEnd = Math.max(boostRareEnd, Date.now()) + 300000;
+      if (!foldOpen['boosts']) { markFoldDirty('boosts'); foldRender(); }
+      showToast('✦ ЗОЛОТЫЕ ДАННЫЕ! RARE: x2 добыча на 5 минут');
+    } else {
+      // crazy: x50 клик на 5 секунд
+      boostCrazyEnd = Math.max(boostCrazyEnd, Date.now()) + 5000;
+      if (!foldOpen['boosts']) { markFoldDirty('boosts'); foldRender(); }
+      showToast('✦ ЗОЛОТЫЕ ДАННЫЕ! CRAZY: x50 клик на 5 секунд');
     }
     despawnGold();
     renderBoostChip();
@@ -1308,6 +1322,8 @@
     const parts = [];
     if (now < boostRateEnd)  parts.push('x7 добыча: ' + Math.ceil((boostRateEnd - now) / 1000) + 'с');
     if (now < boostClickEnd) parts.push('x10 клик: ' + Math.ceil((boostClickEnd - now) / 1000) + 'с');
+    if (now < boostRareEnd)  parts.push('x2 добыча: ' + Math.ceil((boostRareEnd - now) / 1000) + 'с');
+    if (now < boostCrazyEnd) parts.push('x50 клик: ' + Math.ceil((boostCrazyEnd - now) / 1000) + 'с');
     if (parts.length) { chip.textContent = '⚡ ' + parts.join(' · '); chip.classList.add('on'); }
     else chip.classList.remove('on');
   }
@@ -1874,6 +1890,22 @@
       rowsData.push({ icon: '🖱️', name: 'Клик', val: '×10', timer: secs + 'с', active: true });
     } else {
       rowsData.push({ icon: '🖱️', name: 'Клик', val: '×1', timer: '', active: false });
+    }
+    
+    // Rare boost (x2 rate 5min)
+    if (now < boostRareEnd) {
+      const secs = Math.ceil((boostRareEnd - now) / 1000);
+      rowsData.push({ icon: '💎', name: 'Rare', val: '×2', timer: secs + 'с', active: true });
+    } else {
+      rowsData.push({ icon: '💎', name: 'Rare', val: '×1', timer: '', active: false });
+    }
+    
+    // Crazy boost (x50 click 5s)
+    if (now < boostCrazyEnd) {
+      const secs = Math.ceil((boostCrazyEnd - now) / 1000);
+      rowsData.push({ icon: '🎰', name: 'Crazy', val: '×50', timer: secs + 'с', active: true });
+    } else {
+      rowsData.push({ icon: '🎰', name: 'Crazy', val: '×1', timer: '', active: false });
     }
     
     // Crystal boost
