@@ -825,7 +825,7 @@
     { id: 'singularity', name: 'Сингулярность', icon: '🌀', baseCost: 20000000, rate: 100000, desc: 'Добывает 100K д/сек' },
   ];
   const COST_GROWTH = 1.15;
-  const VERSION = '1.35.0';
+  const VERSION = '1.36.0';
   // ---------- click upgrades (v1.26.0) ----------
   const CLICK_UPGRADES = [
     { id: 'cu1', icon: '👆', name: 'Острый пиксель',    cost: 100,    mult: 2,  desc: 'Клик ×2' },
@@ -870,11 +870,11 @@
 
   // Permanent one-shot crystal upgrades (never reset)
   const CRYSTAL_UPGRADES = [
-    { id: 'cuClick',   icon: '🖱️', name: 'Heavy Click',     cost: 3,  desc: 'Click: x1.25' },
-    { id: 'cuRate',    icon: '⚙️', name: 'Deep Bore', cost: 3,  desc: 'Rate: x1.25' },
-    { id: 'cuOffline', icon: '🌙', name: 'Night Shift',      cost: 5,  desc: 'Offline cap: +2h' },
-    { id: 'cuGold',    icon: '✦',  name: 'Gold Radar',      cost: 5,  desc: 'Golden data: +50% frequency' },
-    { id: 'cuAll',     icon: '💎', name: 'Absolute Coder',  cost: 15, desc: 'Everything: x2 (click and rate)' },
+    { id: 'cuClick',   icon: '🖱️', name: 'Тяжёлый клик',   cost: 3,  desc: 'Клик: x1.25' },
+    { id: 'cuRate',    icon: '⚙️', name: 'Глубокий бур',    cost: 3,  desc: 'Rate: x1.25' },
+    { id: 'cuOffline', icon: '🌙', name: 'Ночная смена',    cost: 5,  desc: 'Оффлайн-кап: +2ч' },
+    { id: 'cuGold',    icon: '✦',  name: 'Золотой радар',   cost: 5,  desc: 'Золотые данные: +50% частота' },
+    { id: 'cuAll',     icon: '💎', name: 'Абсолютный кодер',cost: 15, desc: 'Всё: x2 (клик и rate)' },
   ];
   function cupOwned(id) { return !!(state.crystalUps && state.crystalUps[id]); }
   function cupBuy(id) {
@@ -1077,7 +1077,7 @@
     return m;
   }
   function clickValue() {
-    return Math.max(1, rate() * 0.01) * crystalMult() * clickPerkMult() * clickUpMult() * boostClick();
+    return Math.max(1, rate() * 0.01) * crystalMult() * clickPerkMult() * clickCrystalMult() * clickUpMult() * boostClick();
   }
   function clickUpBuy(cu) {
     if (!state.clickUps) state.clickUps = {};

@@ -19,7 +19,7 @@ ok(CLICK_UPGRADES.length === 5, '5 click upgrades');
 ok(CLICK_UPGRADES[0].cost === 100 && CLICK_UPGRADES[4].cost === 1e6, 'costs 100..1M');
 const prodMult = CLICK_UPGRADES.reduce((a, c) => a * c.mult, 1);
 ok(prodMult === 600, 'total multiplier x600 (2*2*3*5*10)');
-ok(src.includes("VERSION = '1.35.0'"), 'VERSION bumped to 1.35.0');
+ok(src.includes("VERSION = '1.36.0'"), 'VERSION bumped to 1.35.0');
 const upgMatch = src.match(/const UPGRADES = \[[\s\S]*?\];/);
 ok(!!upgMatch, 'UPGRADES defined');
 global.UPGRADES = null; eval(upgMatch[0].replace("const UPGRADES", "global.UPGRADES"));
@@ -98,3 +98,10 @@ ok(html.includes('cups-panel'), 'cups-panel CSS present');
 // --- summary ---
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
+
+// crystal-upgrades v1.36.0: клик реально получает множитель
+{
+  const cv = src.match(/function clickValue\(\) \{[\s\S]*?\n  \}/);
+  ok(!!cv, 'clickValue found');
+  ok(cv && cv[0].includes('clickCrystalMult()'), 'clickValue applies clickCrystalMult');
+}
