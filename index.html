@@ -548,6 +548,43 @@
   .perk-tip .tt-next { color: var(--gold); }
   .perk-tip .tt-max { color: var(--gold); font-weight: 700; }
 
+  /* ===== Click upgrades (v1.26.0) ===== */
+  .clickup-panel {
+    margin-top: 14px;
+    background: rgba(0,240,255,.04);
+    border: 1px solid rgba(0,240,255,.25);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .clickup-panel h2 { margin-bottom: 4px; color: var(--neon); text-shadow: 0 0 8px rgba(0,240,255,.4); font-size: 15px; }
+  .clickup-sub { font-size: 11px; color: var(--dim); margin-bottom: 10px; }
+  .cu-row {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,.02);
+    border: 1px solid rgba(0,240,255,.12);
+    border-radius: 8px;
+    padding: 7px 10px;
+    margin-bottom: 6px;
+    transition: border-color .2s;
+  }
+  .cu-row:last-child { margin-bottom: 0; }
+  .cu-row .cu-icon { font-size: 16px; width: 22px; text-align: center; }
+  .cu-row .cu-body { flex: 1; min-width: 0; }
+  .cu-row .cu-name { font-size: 12px; color: var(--text); font-weight: 600; }
+  .cu-row .cu-desc { font-size: 11px; color: var(--dim); }
+  .cu-buy {
+    background: linear-gradient(180deg, rgba(0,240,255,.2), rgba(0,240,255,.06));
+    border: 1px solid var(--neon);
+    color: #bffbff; font-weight: 700; font-size: 12px;
+    padding: 6px 10px; border-radius: 8px; cursor: pointer;
+    white-space: nowrap; transition: all .15s;
+  }
+  .cu-buy:hover { box-shadow: 0 0 12px rgba(0,240,255,.5); }
+  .cu-buy:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
+  .cu-buy.owned { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 8px rgba(255,210,74,.3); }
+  .cu-row.owned { border-color: rgba(255,210,74,.35); }
+  .cu-row.locked { opacity: .55; }
+
 </style>
 </head>
 <body>
@@ -567,6 +604,12 @@
       </div>
       <div class="click-val" id="clickVal">клик: +1</div>
       <div id="boostChip"></div>
+
+      <div class="clickup-panel">
+        <h2>🖱️ Клик</h2>
+        <div class="clickup-sub">одноразовые множители к клику (не сбрасываются)</div>
+        <div id="clickUpRows"></div>
+      </div>
 
       <div class="stats">
         <div class="stat"><div class="v" id="totalVal">0</div><div class="l">всего добыто</div></div>
@@ -660,7 +703,15 @@
     { id: 'quantum', name: 'Квантовый', icon: '⚛️', baseCost: 130000, rate: 2000, desc: 'Добывает 2000 д/сек' },
   ];
   const COST_GROWTH = 1.15;
-  const VERSION = '1.25.0';
+  const VERSION = '1.26.0';
+  // ---------- click upgrades (v1.26.0) ----------
+  const CLICK_UPGRADES = [
+    { id: 'cu1', icon: '👆', name: 'Острый пиксель',    cost: 100,    mult: 2,  desc: 'Клик ×2' },
+    { id: 'cu2', icon: '🖱️', name: 'Двойной тап',      cost: 1000,   mult: 2,  desc: 'Клик ×2' },
+    { id: 'cu3', icon: '⚡', name: 'Разгон мыши',      cost: 10000,  mult: 3,  desc: 'Клик ×3' },
+    { id: 'cu4', icon: '🔥', name: 'Пламенный клик',   cost: 100000, mult: 5,  desc: 'Клик ×5' },
+    { id: 'cu5', icon: '💥', name: 'Ядерный тап',      cost: 1000000, mult: 10, desc: 'Клик ×10' },
+  ];
   const SAVE_KEY = 'datamine_save_v1';
   const OFFLINE_CAP_MS = 8 * 3600 * 1000; // 8 часов
   const GOLD_MIN_MS = 40000, GOLD_MAX_MS = 90000;
@@ -706,6 +757,7 @@
     achievements: {},
     owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0 },
     perks: {},
+    clickUps: {},
     playTime: 0,
     boostRateEnd: 0,
     boostClickEnd: 0,
@@ -825,8 +877,25 @@
     return r * crystalMult() * ratePerkMult() * boostRate();
   }
 
+  function clickUpMult() {
+    let m = 1;
+    for (const cu of CLICK_UPGRADES) if (state.clickUps && state.clickUps[cu.id]) m *= cu.mult;
+    return m;
+  }
   function clickValue() {
-    return (1 + rate() * 0.05) * crystalMult() * clickPerkMult() * boostClick();
+    return (1 + rate() * 0.05) * crystalMult() * clickPerkMult() * clickUpMult() * boostClick();
+  }
+  function clickUpBuy(cu) {
+    if (!state.clickUps) state.clickUps = {};
+    if (state.clickUps[cu.id]) return false;
+    if (state.data < cu.cost) return false;
+    state.data -= cu.cost;
+    state.clickUps[cu.id] = true;
+    sfx.perk();
+    showToast('🖱️ ' + cu.icon + ' ' + cu.name + ': ' + cu.desc + ' ✓', 'cyan');
+    render();
+    save();
+    return true;
   }
 
   function crystalMult() {
@@ -926,6 +995,7 @@
       state.playTime = s.playTime || 0;
       state.achievements = s.achievements || {};
       state.perks = s.perks || {};
+      state.clickUps = s.clickUps || {};
       if (s.records && typeof s.records === 'object') {
         state.records = {
           peakRate: s.records.peakRate || 0,
@@ -1178,7 +1248,7 @@
       const s = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
       if (typeof s.data !== 'number' || !s.owned) throw new Error('bad save');
       s.owned = Object.assign({ miner: 0, server: 0, neural: 0, dc: 0, quantum: 0 }, s.owned);
-      state = Object.assign({ data: 0, total: 0, clicks: 0, crystals: 0, prestiges: 0, achievements: {}, owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0 }, lastSave: Date.now() }, s);
+      state = Object.assign({ data: 0, total: 0, clicks: 0, crystals: 0, prestiges: 0, achievements: {}, owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0 }, clickUps: {}, lastSave: Date.now() }, s);
       render(); save();
       showToast('Сохранение загружено ✓');
     } catch (e) { showToast('Ошибка: некорректный код сохранения'); }
@@ -1283,7 +1353,7 @@
   document.getElementById('resetBtn').addEventListener('click', () => {
     if (!confirm('Сбросить весь прогресс?')) return;
     localStorage.removeItem(SAVE_KEY);
-    state = { data: 0, total: 0, clicks: 0, owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0 }, perks: {}, crystals: 0, prestiges: 0, achievements: {}, playTime: 0, records: null, lastSave: Date.now() };
+    state = { data: 0, total: 0, clicks: 0, owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0 }, perks: {}, clickUps: {}, crystals: 0, prestiges: 0, achievements: {}, playTime: 0, records: null, lastSave: Date.now() };
     refreshUnlocked();
     render();
     save();
@@ -1338,6 +1408,7 @@
     renderBoostsPanel();
     renderRecordsPanel();
     renderPerksPanel();
+    renderClickUpsPanel();
     for (const up of UPGRADES) {
       const qty = buyQty(up);
       const maxN = buyMode === 'max' ? maxBuyable(up) : 0;
@@ -1389,6 +1460,46 @@
       '<span>уптайм: <b>' + fmtTime(state.playTime || 0) + '</b></span>' +
       '<span>кристаллы: <b>\u25C8 ' + state.crystals + '</b></span>' +
       '<span>буст: <b>x' + crystalMult().toFixed(1) + '</b></span>';
+  }
+
+  // ---------- click upgrades panel (v1.26.0) ----------
+  function buildClickUps() {
+    const rows = document.getElementById('clickUpRows');
+    if (!rows) return;
+    rows.innerHTML = '';
+    for (const cu of CLICK_UPGRADES) {
+      const d = document.createElement('div');
+      d.className = 'cu-row';
+      d.id = 'cu-' + cu.id;
+      d.innerHTML =
+        '<span class="cu-icon">' + cu.icon + '</span>' +
+        '<div class="cu-body">' +
+          '<div class="cu-name">' + cu.name + '</div>' +
+          '<div class="cu-desc">' + cu.desc + '</div>' +
+        '</div>' +
+        '<button class="cu-buy" id="cubuy-' + cu.id + '"></button>';
+      rows.appendChild(d);
+      document.getElementById('cubuy-' + cu.id).addEventListener('click', () => clickUpBuy(cu));
+    }
+  }
+  function renderClickUpsPanel() {
+    for (const cu of CLICK_UPGRADES) {
+      const owned = !!(state.clickUps && state.clickUps[cu.id]);
+      const btn = document.getElementById('cubuy-' + cu.id);
+      const row = document.getElementById('cu-' + cu.id);
+      if (!btn || !row) continue;
+      row.classList.toggle('owned', owned);
+      row.classList.toggle('locked', !owned && state.data < cu.cost);
+      if (owned) {
+        btn.textContent = '×' + cu.mult + ' ✓';
+        btn.disabled = true;
+        btn.classList.add('owned');
+      } else {
+        btn.textContent = '⬡ ' + fmt(cu.cost);
+        btn.disabled = state.data < cu.cost;
+        btn.classList.remove('owned');
+      }
+    }
   }
 
   // ---------- perks panel (ит.20) ----------
@@ -1628,6 +1739,7 @@
   buildShop();
   buildAchievements();
   buildPerks();
+  buildClickUps();
   goldNextAt = 10000 + Math.random() * 30000; // первый за 10-40с
   tickGold._p = performance.now(); // инициализация часов
   render();
