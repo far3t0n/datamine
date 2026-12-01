@@ -53,12 +53,12 @@
   /* Counter */
   .counter { text-align: center; padding: 10px 0 18px; }
   .data-val {
-    font-size: 46px; font-weight: 700; color: #fff;
-    text-shadow: 0 0 18px rgba(0,240,255,.8);
+    font-size: 52px; font-weight: 700; color: var(--neon);
+    text-shadow: 0 0 22px rgba(0,240,255,.9), 0 0 60px rgba(0,240,255,.35);
     font-variant-numeric: tabular-nums;
   }
   .data-label { color: var(--neon); font-size: 13px; letter-spacing: 3px; text-transform: uppercase; margin-top: 2px; }
-  .rate { margin-top: 10px; color: var(--ok); font-size: 15px; text-shadow: 0 0 8px rgba(45,255,154,.5); }
+  .rate { margin-top: 12px; color: var(--ok); font-size: 20px; text-shadow: 0 0 10px rgba(45,255,154,.6); }
 
   /* Clicker */
   .clicker-zone { display: flex; justify-content: center; padding: 6px 0 4px; }
@@ -312,7 +312,7 @@
   .wb-time { font-size: 13px; color: var(--dim); margin-bottom: 18px; }
   .wb-earned {
     font-size: 38px; font-weight: 700; color: #fff;
-    text-shadow: 0 0 18px rgba(0,240,255,.8);
+    text-shadow: 0 0 22px rgba(0,240,255,.9), 0 0 60px rgba(0,240,255,.35);
     font-variant-numeric: tabular-nums;
     margin-bottom: 4px;
   }
@@ -704,7 +704,7 @@
     { id: 'ai', name: 'AI-Кластер', icon: '🤖', baseCost: 1400000, rate: 10000, desc: 'Добывает 10K д/сек' },
   ];
   const COST_GROWTH = 1.15;
-  const VERSION = '1.27.0';
+  const VERSION = '1.28.0';
   // ---------- click upgrades (v1.26.0) ----------
   const CLICK_UPGRADES = [
     { id: 'cu1', icon: '👆', name: 'Острый пиксель',    cost: 100,    mult: 2,  desc: 'Клик ×2' },
@@ -884,7 +884,7 @@
     return m;
   }
   function clickValue() {
-    return (1 + rate() * 0.05) * crystalMult() * clickPerkMult() * clickUpMult() * boostClick();
+    return Math.max(1, rate() * 0.01) * crystalMult() * clickPerkMult() * clickUpMult() * boostClick();
   }
   function clickUpBuy(cu) {
     if (!state.clickUps) state.clickUps = {};
