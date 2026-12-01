@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#07090f">
+<title>Data Mine</title>
+<style>
+  :root {
+    --bg: #07090f;
+    --panel: #0e1320;
+    --panel2: #121a2c;
+    --neon: #00f0ff;
+    --neon2: #b44bff;
+    --gold: #ffd24a;
+    --text: #d7e3f4;
+    --dim: #6b7a94;
+    --ok: #2dff9a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: radial-gradient(1200px 800px at 70% -10%, #101a33 0%, var(--bg) 55%) fixed;
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 12px;
+  }
+  .wrap { width: 100%; max-width: 860px; }
+  h1 {
+    font-size: 28px; letter-spacing: 2px; text-align: center;
+    color: var(--neon);
+    text-shadow: 0 0 12px rgba(0,240,255,.7), 0 0 40px rgba(0,240,255,.25);
+    margin-bottom: 4px;
+  }
+  #bgCanvas {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  }
+  .sub { text-align: center; color: var(--dim); font-size: 13px; margin-bottom: 18px; letter-spacing: 1px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: linear-gradient(180deg, var(--panel) 0%, var(--panel2) 100%);
+    border: 1px solid rgba(0,240,255,.18);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 0 24px rgba(0,240,255,.06), inset 0 1px 0 rgba(255,255,255,.04);
+  }
+
+  /* Counter */
+  .counter { text-align: center; padding: 10px 0 18px; }
+  .data-val {
+    font-size: 46px; font-weight: 700; color: #fff;
+    text-shadow: 0 0 18px rgba(0,240,255,.8);
+    font-variant-numeric: tabular-nums;
+  }
+  .data-label { color: var(--neon); font-size: 13px; letter-spacing: 3px; text-transform: uppercase; margin-top: 2px; }
+  .rate { margin-top: 10px; color: var(--ok); font-size: 15px; text-shadow: 0 0 8px rgba(45,255,154,.5); }
+
+  /* Clicker */
+  .clicker-zone { display: flex; justify-content: center; padding: 6px 0 4px; }
+  #clickBtn {
+    width: 170px; height: 170px; border-radius: 50%;
+    border: 2px solid var(--neon);
+    background: radial-gradient(circle at 35% 30%, #16324a 0%, #0a1526 70%);
+    color: var(--neon);
+    font-size: 16px; font-weight: 700; letter-spacing: 2px;
+    cursor: pointer;
+    box-shadow: 0 0 24px rgba(0,240,255,.45), inset 0 0 30px rgba(0,240,255,.15);
+    transition: transform .06s ease, box-shadow .2s ease;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #clickBtn:hover { box-shadow: 0 0 36px rgba(0,240,255,.7), inset 0 0 40px rgba(0,240,255,.25); }
+  #clickBtn:active { transform: scale(.94); }
+  .click-val { text-align: center; color: var(--dim); font-size: 13px; margin-top: 10px; }
+
+  .float {
+    position: fixed; pointer-events: none;
+    color: var(--neon); font-weight: 700; font-size: 18px;
+    text-shadow: 0 0 10px rgba(0,240,255,.9);
+    animation: floatUp .9s ease-out forwards;
+    z-index: 99;
+  }
+  @keyframes floatUp {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(-70px); }
+  }
+
+  h2 { font-size: 14px; letter-spacing: 2px; text-transform: uppercase; color: var(--neon2); margin-bottom: 12px; text-shadow: 0 0 8px rgba(180,75,255,.5); }
+
+  .shop-item {
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(0,240,255,.12);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    transition: border-color .2s, opacity .2s;
+  }
+  .shop-item.can { border-color: rgba(45,255,154,.45); }
+  .shop-item.cant { opacity: .55; }
+  .shop-icon { font-size: 26px; width: 40px; text-align: center; filter: drop-shadow(0 0 6px rgba(0,240,255,.5)); }
+  .shop-info { flex: 1; }
+  .shop-name { font-size: 15px; font-weight: 600; }
+  .shop-desc { font-size: 12px; color: var(--dim); margin-top: 2px; }
+  .shop-cost { font-size: 14px; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .shop-owned { font-size: 12px; color: var(--neon); margin-top: 2px; }
+  .buy-btn {
+    background: linear-gradient(180deg, #0e2b3a, #0a1a26);
+    border: 1px solid var(--neon);
+    color: var(--neon);
+    font-weight: 700; font-size: 13px;
+    padding: 8px 14px; border-radius: 8px; cursor: pointer;
+    transition: all .15s;
+  }
+  .buy-btn:hover { background: rgba(0,240,255,.15); box-shadow: 0 0 12px rgba(0,240,255,.4); }
+  .buy-btn:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
+
+  .stats { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .stat {
+    flex: 1; min-width: 120px;
+    background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06);
+    border-radius: 10px; padding: 10px 14px; text-align: center;
+  }
+  .stat .v { font-size: 20px; font-weight: 700; color: var(--gold); }
+  .stat .l { font-size: 11px; color: var(--dim); letter-spacing: 1px; text-transform: uppercase; margin-top: 3px; }
+
+  .reset-btn {
+    margin-top: 16px; width: 100%;
+    background: transparent; border: 1px solid rgba(255,80,80,.4);
+    color: rgba(255,120,120,.8); font-size: 12px;
+    padding: 8px; border-radius: 8px; cursor: pointer;
+  }
+  .reset-btn:hover { background: rgba(255,60,60,.1); }
+
+  #toastStack {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    z-index: 100; pointer-events: none;
+  }
+  .toast {
+    background: rgba(10,20,35,.95);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 12px 22px; border-radius: 12px;
+    font-size: 14px; white-space: nowrap;
+    box-shadow: 0 0 24px rgba(255,210,74,.35);
+    animation: fadeToast 4s ease forwards;
+  }
+  .toast.t-cyan {
+    border-color: var(--cyan); color: var(--cyan);
+    box-shadow: 0 0 24px rgba(0,240,255,.35);
+  }
+  .toast.t-purple {
+    border-color: var(--purple); color: var(--purple);
+    box-shadow: 0 0 24px rgba(160,80,255,.35);
+  }
+  #offlineToast { display: none; } /* legacy */
+  @keyframes fadeToast {
+    0% { opacity: 0; transform: translate(-50%, -10px); }
+    10% { opacity: 1; transform: translate(-50%, 0); }
+    85% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  @keyframes pulseBtn {
+    0%, 100% { box-shadow: 0 0 24px rgba(0,240,255,.45), inset 0 0 30px rgba(0,240,255,.15); }
+    50% { box-shadow: 0 0 42px rgba(0,240,255,.75), inset 0 0 44px rgba(0,240,255,.3); }
+  }
+  #clickBtn { animation: pulseBtn 2.2s ease-in-out infinite; }
+  .shop-item.can { box-shadow: 0 0 14px rgba(45,255,154,.25); }
+  .shop-item.can .buy-btn { box-shadow: 0 0 10px rgba(45,255,154,.4); border-color: var(--ok); color: var(--ok); }
+  .particle {
+    position: fixed; pointer-events: none; z-index: 98;
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--neon); box-shadow: 0 0 8px var(--neon);
+  }
+  .mult-badge {
+    display: inline-block; margin-top: 3px;
+    font-size: 11px; color: var(--gold);
+    text-shadow: 0 0 6px rgba(255,210,74,.5);
+  }
+
+
+
+  /* Golden data */
+  #goldData {
+    position: fixed; width: 46px; height: 46px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff3c4 0%, var(--gold) 45%, #b8860b 100%);
+    border: 2px solid #fff0a8; cursor: pointer; z-index: 101;
+    box-shadow: 0 0 22px rgba(255,210,74,.9), 0 0 60px rgba(255,210,74,.4);
+    font-size: 24px; display: none; align-items: center; justify-content: center;
+    animation: goldSpin 1.6s linear infinite;
+    -webkit-tap-highlight-color: transparent; user-select: none;
+  }
+  #goldData:hover { box-shadow: 0 0 34px rgba(255,210,74,1), 0 0 90px rgba(255,210,74,.6); }
+  @media (max-width: 700px) { #goldData { width: 58px; height: 58px; font-size: 28px; } }
+  @keyframes goldSpin {
+    0%   { transform: rotate(0deg)   scale(1); }
+    50%  { transform: rotate(180deg) scale(1.12); }
+    100% { transform: rotate(360deg) scale(1); }
+  }
+  #goldData.gold-in  { display: flex; animation: goldIn .5s ease forwards; }
+  @keyframes goldIn { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
+  #goldData.gold-pick { animation: goldPick .35s ease forwards !important; }
+  @keyframes goldPick { to { transform: scale(1.8); opacity: 0; } }
+
+  /* Active boost chip */
+  #boostChip {
+    display: none;
+    margin: 8px auto 0; width: fit-content;
+    background: rgba(255,210,74,.12); border: 1px solid var(--gold);
+    color: var(--gold); font-size: 13px; font-weight: 700;
+    padding: 6px 14px; border-radius: 20px;
+    text-shadow: 0 0 8px rgba(255,210,74,.6);
+    box-shadow: 0 0 12px rgba(255,210,74,.3);
+  }
+  #boostChip.on { display: block; }
+
+  /* Save bar */
+  .save-bar { margin-top: 12px; display: flex; gap: 8px; }
+  .save-bar button {
+    flex: 1; background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.15); color: var(--dim);
+    font-size: 12px; padding: 8px; border-radius: 8px; cursor: pointer;
+    transition: all .15s;
+  }
+  .save-bar button:hover { border-color: var(--neon); color: var(--neon); box-shadow: 0 0 10px rgba(0,240,255,.3); }
+
+  /* Prestige */
+  .prestige-box {
+    margin-top: 16px;
+    background: rgba(180,75,255,.06);
+    border: 1px solid rgba(180,75,255,.35);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .prestige-title { font-size: 13px; letter-spacing: 1px; color: var(--neon2); font-weight: 700; }
+  .prestige-info { font-size: 12px; color: var(--dim); margin-top: 6px; line-height: 1.5; }
+  .prestige-info b { color: var(--neon2); }
+  .prestige-btn {
+    margin-top: 10px; width: 100%;
+    background: linear-gradient(180deg, rgba(180,75,255,.25), rgba(180,75,255,.08));
+    border: 1px solid var(--neon2);
+    color: #e6ccff; font-weight: 700; font-size: 13px;
+    padding: 10px; border-radius: 8px; cursor: pointer;
+    transition: all .15s;
+  }
+  .prestige-btn:hover { box-shadow: 0 0 16px rgba(180,75,255,.5); }
+  .prestige-btn:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
+  /* Achievements */
+  .ach-box { margin-top: 16px; }
+  .ach-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
+  @media (max-width: 700px) { .ach-grid { grid-template-columns: repeat(3, 1fr); } }
+  .ach {
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 10px; padding: 10px 6px; text-align: center;
+    opacity: .45; transition: all .25s;
+  }
+  .ach .a-icon { font-size: 22px; filter: grayscale(1); }
+  .ach .a-name { font-size: 11px; color: var(--dim); margin-top: 4px; line-height: 1.2; }
+  .ach.unlocked {
+    opacity: 1;
+    border-color: rgba(255,210,74,.55);
+    box-shadow: 0 0 12px rgba(255,210,74,.25);
+  }
+  .ach.unlocked .a-icon { filter: drop-shadow(0 0 6px rgba(255,210,74,.8)); }
+  .ach.unlocked .a-name { color: var(--gold); }
+
+
+  /* Time scale bar */
+  .time-mode {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 10px; font-size: 13px; color: var(--dim);
+  }
+  .time-mode span { letter-spacing: 1px; }
+  /* Welcome back modal */
+  #welcomeBack {
+    display: none;
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(4,8,16,.85);
+    backdrop-filter: blur(6px);
+    align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  #welcomeBack.on { display: flex; }
+  .wb-card {
+    background: linear-gradient(180deg, #0d1424 0%, #0a1020 100%);
+    border: 1px solid var(--neon);
+    border-radius: 16px;
+    padding: 30px 28px 24px;
+    max-width: 420px; width: 100%;
+    text-align: center;
+    box-shadow: 0 0 40px rgba(0,240,255,.25), 0 0 120px rgba(0,240,255,.08);
+    animation: wbIn .35s ease-out;
+  }
+  @keyframes wbIn {
+    from { opacity: 0; transform: scale(.92) translateY(12px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .wb-title {
+    font-size: 20px; font-weight: 700; letter-spacing: 2px;
+    color: var(--neon);
+    text-shadow: 0 0 14px rgba(0,240,255,.7);
+    margin-bottom: 6px;
+  }
+  .wb-time { font-size: 13px; color: var(--dim); margin-bottom: 18px; }
+  .wb-earned {
+    font-size: 38px; font-weight: 700; color: #fff;
+    text-shadow: 0 0 18px rgba(0,240,255,.8);
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 4px;
+  }
+  .wb-earned-label { font-size: 12px; color: var(--ok); letter-spacing: 1px; margin-bottom: 20px; }
+  .wb-unlocks {
+    text-align: left; margin-bottom: 20px;
+  }
+  .wb-unlocks-title {
+    font-size: 12px; letter-spacing: 1px; color: var(--neon2);
+    font-weight: 700; margin-bottom: 8px;
+    text-shadow: 0 0 8px rgba(180,75,255,.4);
+  }
+  .wb-unlock-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 14px; color: var(--text);
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(255,255,255,.05);
+  }
+  .wb-unlock-item:last-child { border-bottom: none; }
+  .wb-unlock-item .u-icon { font-size: 18px; }
+  .wb-unlock-item .u-cost { margin-left: auto; font-size: 12px; color: var(--gold); }
+  .wb-close-btn {
+    background: linear-gradient(180deg, rgba(0,240,255,.2), rgba(0,240,255,.06));
+    border: 1px solid var(--neon);
+    color: var(--neon); font-weight: 700; font-size: 14px;
+    padding: 10px 28px; border-radius: 10px; cursor: pointer;
+    letter-spacing: 1px;
+    transition: all .15s;
+    box-shadow: 0 0 12px rgba(0,240,255,.3);
+  }
+  .wb-close-btn:hover { box-shadow: 0 0 20px rgba(0,240,255,.5); transform: translateY(-1px); }
+
+
+  /* Stats panel */
+  .stats-panel {
+    margin-top: 16px;
+    background: rgba(255,255,255,.02);
+    border: 1px solid rgba(0,240,255,.14);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .stats-panel h2 { margin-bottom: 10px; }
+  .sp-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--dim);
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(255,255,255,.04);
+  }
+  .sp-row:last-child { border-bottom: none; }
+  .sp-row .sp-icon { font-size: 16px; width: 22px; text-align: center; }
+  .sp-row .sp-name { flex: 1; color: var(--text); }
+  .sp-row .sp-rate { color: var(--ok); font-variant-numeric: tabular-nums; }
+  .sp-row .sp-share { color: var(--neon); font-variant-numeric: tabular-nums; min-width: 42px; text-align: right; }
+  .sp-row .sp-owned { color: var(--gold); font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
+  .sp-footer {
+    display: flex; gap: 14px; margin-top: 10px; padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,.06);
+    font-size: 12px; color: var(--dim); flex-wrap: wrap;
+  }
+  .sp-footer b { color: var(--neon2); font-weight: 700; }
+
+  /* Buy mode bar */
+  .buy-mode {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 12px; font-size: 13px; color: var(--dim);
+  }
+  .buy-mode span { letter-spacing: 1px; }
+  .mode-btn {
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.15);
+    color: var(--dim); font-weight: 700; font-size: 13px;
+    padding: 6px 14px; border-radius: 8px; cursor: pointer;
+    transition: all .15s;
+  }
+  .mode-btn:hover { border-color: var(--neon); color: var(--neon); }
+  .mode-btn.on {
+    background: rgba(0,240,255,.12);
+    border-color: var(--neon);
+    color: var(--neon);
+    box-shadow: 0 0 10px rgba(0,240,255,.35);
+  }
+
+  /* ===== Mobile (ит.17) ===== */
+  @media (max-width: 700px) {
+    body { padding: 12px 8px; }
+    h1 { font-size: 22px; }
+    .card { padding: 14px; }
+    .data-val { font-size: 34px; }
+    #clickBtn { width: 130px; height: 130px; font-size: 14px; }
+    .save-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+    .save-bar button { flex: 1 1 auto; font-size: 12px; padding: 8px 10px; }
+    .time-mode, .buy-mode { flex-wrap: wrap; gap: 6px; }
+    .mode-btn { padding: 8px 12px; }
+    .shop-item { padding: 10px; gap: 8px; }
+    .buy-btn { padding: 10px 12px; min-width: 64px; }
+    .ach-grid { grid-template-columns: repeat(3, 1fr); }
+    .toast { white-space: normal; max-width: 92vw; text-align: center; }
+  }
+
+
+  /* ===== Boosts panel (ит.19) ===== */
+  .boosts-panel {
+    margin-top: 16px;
+    background: rgba(255,210,74,.03);
+    border: 1px solid rgba(255,210,74,.2);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .boosts-panel h2 {
+    margin-bottom: 10px;
+    color: var(--gold);
+    text-shadow: 0 0 8px rgba(255,210,74,.5);
+  }
+  .bp-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--dim);
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(255,255,255,.04);
+  }
+  .bp-row:last-child { border-bottom: none; }
+  .bp-row .bp-icon { font-size: 16px; width: 22px; text-align: center; }
+  .bp-row .bp-name { flex: 1; color: var(--text); }
+  .bp-row .bp-val { color: var(--neon); font-variant-numeric: tabular-nums; min-width: 48px; text-align: right; font-weight: 700; }
+  .bp-row .bp-timer { color: var(--gold); font-variant-numeric: tabular-nums; min-width: 36px; text-align: right; }
+  .bp-row.active {
+    background: rgba(255,210,74,.06);
+    border-radius: 6px;
+    padding-left: 6px; padding-right: 6px;
+  }
+  .bp-row.active .bp-val { color: var(--gold); text-shadow: 0 0 6px rgba(255,210,74,.6); }
+  .bp-row.active .bp-name { color: var(--gold); }
+  .bp-footer {
+    margin-top: 10px; padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,.06);
+    font-size: 12px; color: var(--dim);
+  }
+  .bp-footer b { color: var(--neon); font-weight: 700; }
+
+
+  /* ===== Perks panel (ит.20) ===== */
+  .perks-panel {
+    margin-top: 16px;
+    background: rgba(180,75,255,.05);
+    border: 1px solid rgba(180,75,255,.3);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .perks-panel h2 {
+    margin-bottom: 4px;
+    color: var(--neon2);
+    text-shadow: 0 0 8px rgba(180,75,255,.5);
+  }
+  .perks-sub { font-size: 11px; color: var(--dim); margin-bottom: 10px; }
+  .perk-row {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,.02);
+    border: 1px solid rgba(180,75,255,.14);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+  }
+  .perk-row:last-child { margin-bottom: 0; }
+  .perk-row .p-icon { font-size: 18px; width: 24px; text-align: center; }
+  .perk-row .p-body { flex: 1; min-width: 0; }
+  .perk-row .p-name { font-size: 13px; color: var(--text); font-weight: 600; }
+  .perk-row .p-desc { font-size: 11px; color: var(--dim); }
+  .perk-row .p-level { font-size: 12px; color: var(--neon); font-weight: 700; margin-top: 2px; }
+  .perk-row .p-level.maxed { color: var(--gold); text-shadow: 0 0 6px rgba(255,210,74,.5); }
+  .perk-buy {
+    background: linear-gradient(180deg, rgba(180,75,255,.22), rgba(180,75,255,.07));
+    border: 1px solid var(--neon2);
+    color: #e6ccff; font-weight: 700; font-size: 12px;
+    padding: 7px 10px; border-radius: 8px; cursor: pointer;
+    white-space: nowrap; transition: all .15s;
+  }
+  .perk-buy:hover { box-shadow: 0 0 12px rgba(180,75,255,.5); }
+  .perk-buy:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
+  .perk-buy.maxed { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 8px rgba(255,210,74,.3); }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>DATA MINE</h1>
+  <div class="sub">добывай данные · строй авто-добычу · расти</div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="counter">
+        <div class="data-val" id="dataVal">0</div>
+        <div class="data-label">данные</div>
+        <div class="rate" id="rateVal">+0/сек</div>
+      </div>
+      <div class="clicker-zone">
+        <button id="clickBtn">ДОБЫТЬ</button>
+      </div>
+      <div class="click-val" id="clickVal">клик: +1</div>
+      <div id="boostChip"></div>
+
+      <div class="stats">
+        <div class="stat"><div class="v" id="totalVal">0</div><div class="l">всего добыто</div></div>
+        <div class="stat"><div class="v" id="clicksVal">0</div><div class="l">кликов</div></div>
+      </div>
+      <button class="reset-btn" id="resetBtn">Сбросить прогресс</button>
+      <div class="save-bar"><button id="saveExportBtn">Экспорт</button><button id="saveImportBtn">Импорт</button><button id="muteBtn">🔊 Звук</button></div>
+      <div class="time-mode" id="timeModeBar">
+        <span>скорость:</span>
+        <button class="mode-btn on" id="tscale1" data-ts="1">×1</button>
+        <button class="mode-btn" id="tscale2" data-ts="2">×2</button>
+        <button class="mode-btn" id="tscale4" data-ts="4">×4</button>
+      </div>
+
+      <div class="prestige-box">
+        <div class="prestige-title">◈ Престиж</div>
+        <div class="prestige-info" id="prestigeInfo"></div>
+        <button class="prestige-btn" id="prestigeBtn">Переродиться</button>
+      </div>
+
+      <div class="perks-panel">
+        <h2>◈ Рекорды</h2>
+        <div class="perks-sub">перманентные бонусы за кристаллы (не сбрасываются)</div>
+        <div id="perksRows"></div>
+      </div>
+
+      <div class="ach-box">
+        <h2>Достижения</h2>
+        <div class="ach-grid" id="achGrid"></div>
+      </div>
+
+      <div class="stats-panel">
+        <h2>Статистика</h2>
+        <div id="statsRows"></div>
+        <div class="sp-footer" id="statsFooter"></div>
+      </div>
+      <div class="boosts-panel">
+        <h2>⚡ Бусты</h2>
+        <div id="boostsRows"></div>
+        <div class="bp-footer" id="boostsFooter"></div>
+      </div>
+
+    </div>
+
+    <div class="card">
+      <h2>Магазин</h2>
+      <div class="buy-mode" id="buyModeBar">
+        <span>покупка:</span>
+        <button class="mode-btn on" id="mode1" data-mode="1">×1</button>
+        <button class="mode-btn" id="mode10" data-mode="10">×10</button>
+        <button class="mode-btn" id="modeMax" data-mode="max">MAX</button>
+      </div>
+      <div id="shop"></div>
+    </div>
+  </div>
+</div>
+
+<div id="welcomeBack">
+  <div class="wb-card">
+    <div class="wb-title">СВЕТЛЫЙ ВОЗВРАТ</div>
+    <div class="wb-time" id="wbTime"></div>
+    <div class="wb-earned" id="wbEarned"></div>
+    <div class="wb-earned-label">данных добыто за ваше отсутствие</div>
+    <div class="wb-unlocks" id="wbUnlocks" style="display:none">
+      <div class="wb-unlocks-title">Теперь доступно:</div>
+      <div id="wbUnlocksList"></div>
+    </div>
+    <button class="wb-close-btn" id="wbCloseBtn">Продолжить ⛏</button>
+  </div>
+</div>
+<div id="toastStack"></div><div id="offlineToast"></div>
+<div id="goldData">✦</div>
+
+<canvas id="bgCanvas"></canvas>
+
+<script>
+(() => {
+  'use strict';
+
+  const UPGRADES = [
+    { id: 'miner',   name: 'Шахтёр',    icon: '⛏️', baseCost: 15,     rate: 1,    desc: 'Добывает 1 д/сек' },
+    { id: 'server',  name: 'Сервер',    icon: '🖥️', baseCost: 100,    rate: 8,    desc: 'Добывает 8 д/сек' },
+    { id: 'neural',  name: 'Нейросеть', icon: '🧠', baseCost: 1100,   rate: 50,   desc: 'Добывает 50 д/сек' },
+    { id: 'dc',      name: 'Дата-центр', icon: '🏢', baseCost: 12000,  rate: 300,  desc: 'Добывает 300 д/сек' },
+    { id: 'quantum', name: 'Квантовый', icon: '⚛️', baseCost: 130000, rate: 2000, desc: 'Добывает 2000 д/сек' },
+  ];
+  const COST_GROWTH = 1.15;
+  const SAVE_KEY = 'datamine_save_v1';
+  const OFFLINE_CAP_MS = 8 * 3600 * 1000; // 8 часов
+  const GOLD_MIN_MS = 40000, GOLD_MAX_MS = 90000;
+  // ---------- perks (ит.20) ----------
+  // Перманентные апгрейды за кристаллы. Не сбрасываются при престиже.
+  const PERKS = [
+    { id: 'click',   icon: '🖱️', name: 'Усиленный клик',     max: 50, base: 2, growth: 2,  desc: 'Клик: +25% за уровень' },
+    { id: 'rate',    icon: '⚙️', name: 'Оптимизация добычи',  max: 50, base: 3, growth: 2,  desc: 'Добыча: +10% за уровень' },
+    { id: 'gold',    icon: '✦',  name: 'Золотое чутьё',       max: 10, base: 2, growth: 3,  desc: 'Золотые данные: дольше живут, чаще спавн' },
+    { id: 'offline', icon: '🌙', name: 'Ночной режим',        max: 10, base: 4, growth: 2,  desc: 'Оффлайн-кап: +1ч за уровень (база 8ч)' },
+  ];
+  function perkLevel(id) { return state.perks ? (state.perks[id] || 0) : 0; }
+  function perkCost(id) {
+    const pk = PERKS.find(x => x.id === id);
+    const lv = perkLevel(id);
+    return Math.ceil(pk.base * Math.pow(pk.growth, lv));
+  }
+  function perkBuy(id) {
+    const pk = PERKS.find(x => x.id === id);
+    const lv = perkLevel(id);
+    if (lv >= pk.max) return false;
+    const c = perkCost(id);
+    if (state.crystals < c) return false;
+    state.crystals -= c;
+    if (!state.perks) state.perks = {};
+    state.perks[id] = lv + 1;
+    sfx.perk();
+    showToast('◈ Рекорд: ' + pk.name + ' — уровень ' + (lv + 1), 'purple');
+    render();
+    save();
+    return true;
+  }
+
+  let buyMode = 1; // 1 / 10 / 'max' — количество единиц за покупку
+  let timeScale = 1; // 1 / 2 / 4 — ускорение добычи (только idle, без оффлайн/золотого)
+
+  let state = {
+    data: 0,
+    total: 0,
+    clicks: 0,
+    crystals: 0,
+    prestiges: 0,
+    achievements: {},
+    owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0 },
+    perks: {},
+    playTime: 0,
+    boostRateEnd: 0,
+    boostClickEnd: 0,
+    lastSave: Date.now(),
+  };
+
+  // ---------- helpers ----------
+  function fmt(n) {
+    if (n < 1000) return Math.floor(n).toString();
+    const units = ['K', 'M', 'B', 'T', 'Qa', 'Qi'];
+    let u = -1;
+    while (n >= 1000 && u < units.length - 1) { n /= 1000; u++; }
+    return n.toFixed(n < 100 ? 1 : 0) + units[u];
+  }
+
+  function cost(up) {
+    return Math.ceil(up.baseCost * Math.pow(COST_GROWTH, state.owned[up.id]));
+  }
+  function bulkCost(up, qty) {
+    const n = state.owned[up.id];
+    const g = COST_GROWTH;
+    return Math.ceil(up.baseCost * Math.pow(g, n) * (Math.pow(g, qty) - 1) / (g - 1));
+  }
+  function maxBuyable(up) {
+    // max k such that bulkCost(up, k) <= state.data (closed form + rounding fix)
+    const n = state.owned[up.id];
+    const g = COST_GROWTH;
+    const base = up.baseCost * Math.pow(g, n);
+    const affordable = Math.floor(state.data * (g - 1) / base) + 1; // g^k <= affordable
+    let k = Math.floor(Math.log(affordable) / Math.log(g));
+    if (k < 0) k = 0;
+    while (k > 0 && bulkCost(up, k) > state.data) k--;
+    while (bulkCost(up, k + 1) <= state.data) k++;
+    return k;
+  }
+  function buyQty(up) {
+    return buyMode === 'max' ? Math.max(1, maxBuyable(up)) : buyMode;
+  }
+  function buyPrice(up) {
+    const q = buyQty(up);
+    return q === 1 ? cost(up) : bulkCost(up, q);
+  }
+
+  function multiplier(up) {
+    const n = state.owned[up.id];
+    // x1.5 за каждые 10 единиц + milestone x2 за 25 / 50 / 100
+    let m = 1 + Math.floor(n / 10) * 0.5;
+    if (n >= 25)  m *= 2;
+    if (n >= 50)  m *= 2;
+    if (n >= 100) m *= 2;
+    return m;
+  }
+
+  function ratePerkMult() { return 1 + perkLevel('rate') * 0.10; }
+  function clickPerkMult() { return 1 + perkLevel('click') * 0.25; }
+  function goldPerkMult() { return 1 + perkLevel('gold') * 0.10; }
+  function offlineCapMs() { return (8 + perkLevel('offline')) * 3600 * 1000; }
+
+  function rate() {
+    let r = 0;
+    for (const up of UPGRADES) r += up.rate * state.owned[up.id] * multiplier(up);
+    return r * crystalMult() * ratePerkMult() * boostRate();
+  }
+
+  function clickValue() {
+    return (1 + rate() * 0.05) * crystalMult() * clickPerkMult() * boostClick();
+  }
+
+  function crystalMult() {
+    return 1 + state.crystals * 0.1;
+  }
+
+  function potentialCrystals() {
+    return Math.floor(Math.sqrt(state.total / 1e6));
+  }
+
+  let goldPicks = 0; // счётчик для ачивки
+  const ACHIEVEMENTS = [
+    { id: 'click1',   name: 'Первый клик',    icon: '👆', test: s => s.clicks >= 1 },
+    { id: 'click100', name: '100 кликов',     icon: '🖱️', test: s => s.clicks >= 100 },
+    { id: 'd1k',      name: '1K данных',      icon: '📊', test: s => s.total >= 1e3 },
+    { id: 'd10k',     name: '10K данных',     icon: '📈', test: s => s.total >= 1e4 },
+    { id: 'd100k',    name: '100K данных',    icon: '🚀', test: s => s.total >= 1e5 },
+    { id: 'd1m',      name: '1M данных',      icon: '💎', test: s => s.total >= 1e6 },
+    { id: 'up1',      name: 'Первый апгрейд', icon: '⚙️', test: s => totalOwned(s) >= 1 },
+    { id: 'up10',     name: '10 апгрейдов',   icon: '🔧', test: s => totalOwned(s) >= 10 },
+    { id: 'up100',    name: '100 апгрейдов',  icon: '🏭', test: s => totalOwned(s) >= 100 },
+    { id: 'gold1',    name: 'Золотые данные', icon: '✦',  test: () => goldPicks >= 1 },
+    { id: 'prest1',   name: 'Перерождение',   icon: '◈',  test: s => s.prestiges >= 1 },
+    // Perks achievements (permanently unlocked, не сбрасываются)
+    { id: 'perk1',    name: 'Первый перк',     icon: '⭐', test: s => totalPerkLevels(s) >= 1 },
+    { id: 'perk5',    name: '5 перков',        icon: '🌟', test: s => totalPerkLevels(s) >= 5 },
+    { id: 'perk10',   name: '10 перков',       icon: '💫', test: s => totalPerkLevels(s) >= 10 },
+    { id: 'perkMax',  name: 'Все перки MAX',   icon: '👑', test: s => allPerksMaxed(s) },
+  ];
+  function totalOwned(s) {
+    let n = 0;
+    for (const k in s.owned) n += s.owned[k];
+    return n;
+  }
+  function totalPerkLevels(s) {
+    let n = 0;
+    if (s.perks) for (const k in s.perks) n += s.perks[k] || 0;
+    return n;
+  }
+  function allPerksMaxed(s) {
+    for (const pk of PERKS) {
+      if ((s.perks ? s.perks[pk.id] || 0 : 0) < pk.max) return false;
+    }
+    return true;
+  }
+  function checkAchievements() {
+    let newly = false;
+    for (const a of ACHIEVEMENTS) {
+      if (!state.achievements[a.id] && a.test(state)) {
+        state.achievements[a.id] = true;
+        newly = true;
+        sfx.achieve();
+        showToast('🏆 Достижение: ' + a.name);
+      }
+    }
+    if (newly) renderAchievements();
+  }
+
+  function buildAchievements() {
+    const g = document.getElementById('achGrid');
+    g.innerHTML = '';
+    for (const a of ACHIEVEMENTS) {
+      const d = document.createElement('div');
+      d.className = 'ach';
+      d.id = 'ach-' + a.id;
+      d.title = a.name;
+      d.innerHTML = `<div class="a-icon">${a.icon}</div><div class="a-name">${a.name}</div>`;
+      g.appendChild(d);
+    }
+  }
+  function renderAchievements() {
+    for (const a of ACHIEVEMENTS) {
+      const el = document.getElementById('ach-' + a.id);
+      if (el) el.classList.toggle('unlocked', !!state.achievements[a.id]);
+    }
+  }
+
+  // ---------- persistence ----------
+  function save() {
+    state.lastSave = Date.now();
+    state.boostRateEnd = boostRateEnd;
+    state.boostClickEnd = boostClickEnd;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      const s = JSON.parse(raw);
+      state.data = s.data || 0;
+      state.total = s.total || 0;
+      state.clicks = s.clicks || 0;
+      state.owned = Object.assign({ miner: 0, server: 0, neural: 0, dc: 0, quantum: 0 }, s.owned);
+      state.crystals = s.crystals || 0;
+      state.prestiges = s.prestiges || 0;
+      state.playTime = s.playTime || 0;
+      state.achievements = s.achievements || {};
+      state.perks = s.perks || {};
+      boostRateEnd = s.boostRateEnd || 0;
+      boostClickEnd = s.boostClickEnd || 0;
+
+      // offline progress
+      const away = Date.now() - (s.lastSave || Date.now());
+      if (away > 60 * 1000) {
+        const capped = Math.min(away, offlineCapMs());
+        const earned = rate() * capped / 1000;
+        if (earned > 0) {
+          const before = {};
+          for (const up of UPGRADES) before[up.id] = state.data >= cost(up);
+          state.data += earned;
+          state.total += earned;
+          const newly = UPGRADES.filter(up => !before[up.id] && state.data >= cost(up));
+          showWelcomeBack(away, earned, newly);
+        }
+      }
+    } catch (e) { console.warn('load failed', e); }
+  }
+
+  function fmtTime(ms) {
+    const h = Math.floor(ms / 3600000);
+    const m = Math.floor(ms % 3600000 / 60000);
+    return h > 0 ? `${h}ч ${m}м` : `${m}м`;
+  }
+
+  function showToast(msg, variant) {
+    let stack;
+    try { stack = document.getElementById('toastStack'); } catch (e) { return; }
+    if (!stack) return;
+    // детерминированная чистка устаревших тостов (не зависит от setTimeout)
+    if (stack.children) {
+      for (let i = 0; i < stack.children.length && i < 12; i++) {
+        const c = stack.children[i];
+        if (c._dead) c.remove();
+      }
+      while (stack.children && stack.children.length > 4 && stack.children[0]._dead) stack.children[0].remove();
+    }
+    const t = document.createElement('div');
+    t.className = 'toast' + (variant ? ' t-' + variant : '');
+    t.textContent = msg;
+    stack.appendChild(t);
+    setTimeout(() => { t._dead = true; if (t.parentNode) t.remove(); }, 4000);
+  }
+
+
+  // ---------- boosts & golden data ----------
+  // boosts живут в реальном времени (idle-игра: время = реальное)
+  let boostRateEnd = 0, boostClickEnd = 0;
+  let boostChipTicker = 0;
+  function boostRate()  { return Date.now() < boostRateEnd  ? 7  : 1; }
+  function boostClick() { return Date.now() < boostClickEnd ? 10 : 1; }
+
+  let goldNextAt = 0; // застав 10-40с до первого
+  let goldActive = false, goldLife = 0, goldClock = 0;
+  const goldEl = document.getElementById('goldData');
+
+  function scheduleGold(ms) { goldNextAt = goldClock + ms; }
+  function spawnGold() {
+    goldActive = true;
+    goldLife = (9000 + Math.random() * 6000) * goldPerkMult(); // живёт 9-15с × goldPerk
+    const isMobile = window.innerWidth < 700;
+    goldEl.style.left = (isMobile ? 8 + Math.random() * 74 : 8 + Math.random() * 70) + '%';
+    goldEl.style.top  = (10 + Math.random() * 70) + 'vh';
+    goldEl.classList.add('gold-in');
+    goldEl.classList.remove('gold-pick');
+  }
+  function despawnGold() {
+    goldActive = false;
+    goldEl.classList.remove('gold-in', 'gold-pick');
+    scheduleGold((GOLD_MIN_MS + Math.random() * (GOLD_MAX_MS - GOLD_MIN_MS)) / goldPerkMult());
+  }
+  goldEl.addEventListener('click', () => {
+    if (!goldActive) return;
+    sfx.gold();
+    goldPicks++;
+    const r = Math.random();
+    if (r < 0.5) {
+      boostRateEnd = Date.now() + 30000;
+      showToast('✦ ЗОЛОТЫЕ ДАННЫЕ! Frenzy: x7 добыча на 30 сек');
+    } else if (r < 0.8) {
+      boostClickEnd = Date.now() + 15000;
+      showToast('✦ ЗОЛОТЫЕ ДАННЫЕ! Шторм кликов: x10 клик на 15 сек');
+    } else {
+      const lump = Math.max(rate() * 60, clickValue() * 100);
+      state.data += lump; state.total += lump;
+      showToast('✦ ЗОЛОТЫЕ ДАННЫЕ! Jackpot: +' + fmt(lump) + ' данных');
+    }
+    despawnGold();
+    renderBoostChip();
+  });
+
+  function renderBoostChip() {
+    const chip = document.getElementById('boostChip');
+    if (!chip) return;
+    const now = Date.now();
+    const parts = [];
+    if (now < boostRateEnd)  parts.push('x7 добыча: ' + Math.ceil((boostRateEnd - now) / 1000) + 'с');
+    if (now < boostClickEnd) parts.push('x10 клик: ' + Math.ceil((boostClickEnd - now) / 1000) + 'с');
+    if (parts.length) { chip.textContent = '⚡ ' + parts.join(' · '); chip.classList.add('on'); }
+    else chip.classList.remove('on');
+  }
+
+  function tickGold(now) {
+    if (tickGold._p === undefined) tickGold._p = now;
+    let dtGold = now - tickGold._p;
+    tickGold._p = now;
+    if (dtGold > 60000) dtGold = 16; // вкладка была скрыта — не даём гигантского пропуска
+    goldClock += dtGold;
+    if (!goldActive) {
+      if (goldClock >= goldNextAt) spawnGold();
+      if (goldClock > goldNextAt + 10000) goldNextAt = goldClock; // защита от рассинхрона (симуляции, баги)
+    } else {
+      goldLife -= dtGold;
+      if (goldLife <= 0) despawnGold();
+    }
+  }
+
+  // ---------- background particles (canvas) ----------
+  const bgCanvas = document.getElementById('bgCanvas');
+  const bgCtx = (bgCanvas && bgCanvas.getContext) ? bgCanvas.getContext('2d') : null;
+  let bgW = 0, bgH = 0, dpr = 1;
+  function resizeBg() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    bgW = window.innerWidth; bgH = window.innerHeight;
+    if (!bgCtx) return;
+    bgCanvas.width = Math.floor(bgW * dpr);
+    bgCanvas.height = Math.floor(bgH * dpr);
+    bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function makeBGP(x) {
+    const gold = Math.random() < 0.08;
+    return {
+      x: x !== undefined ? x : Math.random() * bgW,
+      y: bgH + 10 + Math.random() * 40,
+      r: 0.8 + Math.random() * 2.0,
+      v: 6 + Math.random() * 18,
+      drift: (Math.random() - 0.5) * 6,
+      a: 0.08 + Math.random() * 0.22,
+      color: gold ? '255,210,74' : (Math.random() < 0.5 ? '0,240,255' : '180,75,255'),
+    };
+  }
+  const bgParts = [];
+  function bgTarget() { return Math.min(90, Math.floor(bgW * bgH / 12000)); }
+  function initBG() {
+    resizeBg();
+    bgParts.length = 0;
+    for (let i = 0; i < bgTarget(); i++) {
+      const p = makeBGP();
+      p.y = Math.random() * bgH;
+      bgParts.push(p);
+    }
+  }
+  function tickBG(dt) {
+    if (!bgCtx) return;
+    if (bgParts.length < bgTarget()) {
+      for (let i = 0; i < 3 && bgParts.length < bgTarget(); i++) bgParts.push(makeBGP());
+    }
+    bgCtx.clearRect(0, 0, bgW, bgH);
+    for (let i = bgParts.length - 1; i >= 0; i--) {
+      const p = bgParts[i];
+      p.y -= p.v * dt;
+      p.x += p.drift * dt;
+      if (p.y < -12 || p.x < -12 || p.x > bgW + 12) { bgParts.splice(i, 1); continue; }
+      bgCtx.globalAlpha = p.a;
+      bgCtx.fillStyle = 'rgb(' + p.color + ')';
+      bgCtx.beginPath();
+      bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      bgCtx.fill();
+    }
+    bgCtx.globalAlpha = 1;
+  }
+  window.addEventListener('resize', () => {
+    resizeBg();
+    if (bgParts.length > bgTarget()) bgParts.length = bgTarget();
+  });
+  initBG();
+
+  // ---------- sound (Web Audio API) ----------
+  let audioCtx = null, muted = false;
+  function audio() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+    }
+    if (audioCtx.state === 'suspended') { try { audioCtx.resume(); } catch (e) {} }
+    return audioCtx;
+  }
+  function blip(freq, dur, type, vol) {
+    if (muted) return;
+    const ctx = audio();
+    if (!ctx) return;
+    try {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start();
+      o.stop(ctx.currentTime + dur);
+    } catch (e) {}
+  }
+  const sfx = {
+    click:    () => blip(720 + Math.random() * 120, 0.07, 'triangle', 0.05),
+    buy:      () => { blip(340, 0.1, 'sine', 0.07); setTimeout(() => blip(520, 0.12, 'sine', 0.06), 70); },
+    perk:     () => { blip(520, 0.1, 'sine', 0.08); setTimeout(() => blip(780, 0.12, 'sine', 0.07), 80); setTimeout(() => blip(1040, 0.15, 'sine', 0.06), 160); },
+    gold:     () => { blip(880, 0.15, 'sine', 0.08); setTimeout(() => blip(1175, 0.2, 'sine', 0.07), 110); },
+    achieve:  () => { blip(660, 0.12, 'triangle', 0.07); setTimeout(() => blip(990, 0.18, 'triangle', 0.06), 100); },
+    prestige: () => { blip(220, 0.25, 'sawtooth', 0.05); setTimeout(() => blip(440, 0.3, 'sine', 0.07), 140); },
+  };
+  function toggleMute() {
+    muted = !muted;
+    const b = document.getElementById('muteBtn');
+    b.textContent = muted ? '🔇 Звук' : '🔊 Звук';
+    try { localStorage.setItem('datamine_muted', muted ? '1' : '0'); } catch (e) {}
+    if (!muted) sfx.click();
+  }
+  try { muted = localStorage.getItem('datamine_muted') === '1'; } catch (e) {}
+  const muteBtn = document.getElementById('muteBtn');
+  muteBtn.textContent = muted ? '🔇 Звук' : '🔊 Звук';
+  muteBtn.addEventListener('click', toggleMute);
+
+  // ---------- export / import save ----------
+  document.getElementById('saveExportBtn').addEventListener('click', () => {
+    const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+    const ta = document.createElement('textarea');
+    ta.value = code; document.body.appendChild(ta); ta.select();
+    if (!document.execCommand) document.execCommand = () => true;
+    try { document.execCommand('copy'); showToast('Код сохранения скопирован'); }
+    catch (e) { prompt('Скопируй код:', code); }
+    ta.remove();
+  });
+  document.getElementById('saveImportBtn').addEventListener('click', () => {
+    const code = prompt('Вставь код сохранения:');
+    if (!code) return;
+    try {
+      const s = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+      if (typeof s.data !== 'number' || !s.owned) throw new Error('bad save');
+      s.owned = Object.assign({ miner: 0, server: 0, neural: 0, dc: 0, quantum: 0 }, s.owned);
+      state = Object.assign({ data: 0, total: 0, clicks: 0, crystals: 0, prestiges: 0, achievements: {}, owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0 }, lastSave: Date.now() }, s);
+      render(); save();
+      showToast('Сохранение загружено ✓');
+    } catch (e) { showToast('Ошибка: некорректный код сохранения'); }
+  });
+
+  // ---------- shop UI ----------
+  const shopEl = document.getElementById('shop');
+  function buildShop() {
+    shopEl.innerHTML = '';
+    for (const up of UPGRADES) {
+      const item = document.createElement('div');
+      item.className = 'shop-item';
+      item.id = 'shop-' + up.id;
+      item.innerHTML = `
+        <div class="shop-icon">${up.icon}</div>
+        <div class="shop-info">
+          <div class="shop-name">${up.name}</div>
+          <div class="shop-desc">${up.desc}</div>
+          <div class="shop-cost" id="cost-${up.id}"></div>
+          <div class="shop-owned" id="owned-${up.id}"></div>
+          <div class="mult-badge" id="mult-${up.id}"></div>
+        </div>
+        <button class="buy-btn" id="buy-${up.id}">Купить</button>
+      `;
+      shopEl.appendChild(item);
+      document.getElementById('buy-' + up.id).addEventListener('click', () => buy(up));
+    }
+  }
+
+  // ---------- buy mode x1/x10 ----------
+  const mode1Btn = document.getElementById('mode1');
+  const mode10Btn = document.getElementById('mode10');
+  const modeMaxBtn = document.getElementById('modeMax');
+  function setBuyMode(m) {
+    buyMode = m;
+    mode1Btn.classList.toggle('on', m === 1);
+    mode10Btn.classList.toggle('on', m === 10);
+    modeMaxBtn.classList.toggle('on', m === 'max');
+    render();
+  }
+  mode1Btn.addEventListener('click', () => setBuyMode(1));
+  mode10Btn.addEventListener('click', () => setBuyMode(10));
+  modeMaxBtn.addEventListener('click', () => setBuyMode('max'));
+
+  // ---------- time scale x1/x2/x4 ----------
+  const tScaleBtns = Array.from(document.querySelectorAll('.time-mode .mode-btn'));
+  function setTimeScale(v) {
+    timeScale = v;
+    tScaleBtns.forEach(b => b.classList.toggle('on', Number(b.dataset.ts) === v));
+    render();
+  }
+  tScaleBtns.forEach(b => b.addEventListener('click', () => setTimeScale(Number(b.dataset.ts))));
+
+  function buy(up) {
+    const qty = buyQty(up);
+    const c = buyPrice(up);
+    if (state.data < c) return;
+    sfx.buy();
+    state.data -= c;
+    state.owned[up.id] += qty;
+    render();
+    save();
+  }
+
+  // ---------- click ----------
+  const clickBtn = document.getElementById('clickBtn');
+  clickBtn.addEventListener('click', (e) => {
+    sfx.click();
+    const cx = (e.clientX || e.clientY) ? e.clientX : (clickBtn.getBoundingClientRect().left + 85);
+    const cy = (e.clientX || e.clientY) ? e.clientY : (clickBtn.getBoundingClientRect().top + 85);
+    const gain = clickValue();
+    state.data += gain;
+    state.total += gain;
+    state.clicks++;
+    const f = document.createElement('div');
+    f.className = 'float';
+    f.textContent = '+' + fmt(gain);
+    f.style.left = (cx + (Math.random() * 30 - 15)) + 'px';
+    f.style.top = (cy - 20) + 'px';
+    document.body.appendChild(f);
+    setTimeout(() => f.remove(), 900);
+    for (let i = 0; i < 6; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.style.left = cx + 'px';
+      p.style.top = cy + 'px';
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 30 + Math.random() * 40;
+      p.style.transition = 'transform .6s ease-out, opacity .6s ease-out';
+      document.body.appendChild(p);
+      requestAnimationFrame(() => {
+        p.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px)`;
+        p.style.opacity = '0';
+      });
+      setTimeout(() => p.remove(), 650);
+    }
+    render();
+  });
+
+  // ---------- reset ----------
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if (!confirm('Сбросить весь прогресс?')) return;
+    localStorage.removeItem(SAVE_KEY);
+    state = { data: 0, total: 0, clicks: 0, owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0 }, perks: {}, crystals: 0, prestiges: 0, achievements: {}, playTime: 0, lastSave: Date.now() };
+    refreshUnlocked();
+    render();
+    save();
+  });
+
+  // ---------- prestige ----------
+  document.getElementById('prestigeBtn').addEventListener('click', () => {
+    const gain = potentialCrystals();
+    if (gain < 1) return;
+    if (!confirm('Переродиться?\nПолучите +' + gain + ' кристалл(ов). Данные, магазин и множители сбросятся.\nКристаллы дают перманентный буст x' + (1 + (state.crystals + gain) * 0.1).toFixed(1) + ' к добыче.')) return;
+    sfx.prestige();
+    state.crystals += gain;
+    state.prestiges++;
+    state.data = 0;
+    state.total = 0;
+    state.owned = { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0 };
+    // playTime сохраняется (общее время игры)
+    refreshUnlocked();
+    render();
+    save();
+  });
+
+  function renderPrestige() {
+    const p = potentialCrystals();
+    const info = document.getElementById('prestigeInfo');
+    info.innerHTML = 'кристаллы: <b>\u25C8 ' + state.crystals + '</b> (буст x' + (1 + state.crystals * 0.1).toFixed(1) + ')<br>' +
+      (p >= 1
+        ? 'при перерождении: <b>+\u25C8 ' + p + '</b>'
+        : 'нужно 1M+ всего добытого для первых кристаллов');
+    document.getElementById('prestigeBtn').disabled = p < 1;
+  }
+
+  // ---------- unlock toasts ----------
+  // апгрейды, к которым у игрока уже были данные (тост выдаётся один раз за сессию)
+  let unlocked = {};
+  function refreshUnlocked() {
+    unlocked = {};
+    for (const up of UPGRADES) if (state.data >= cost(up)) unlocked[up.id] = true;
+  }
+
+  // ---------- render ----------
+  function render() {
+    renderAchievements();
+    document.getElementById('dataVal').textContent = fmt(state.data);
+    document.getElementById('rateVal').textContent = '+' + fmt(rate()) + '/сек';
+    document.getElementById('clickVal').textContent = 'клик: +' + fmt(clickValue());
+    document.getElementById('totalVal').textContent = fmt(state.total);
+    document.getElementById('clicksVal').textContent = fmt(state.clicks);
+    renderPrestige();
+
+    renderStatsPanel();
+    renderBoostsPanel();
+    renderPerksPanel();
+    for (const up of UPGRADES) {
+      const qty = buyQty(up);
+      const maxN = buyMode === 'max' ? maxBuyable(up) : 0;
+      const c = buyPrice(up);
+      const item = document.getElementById('shop-' + up.id);
+      const btn = document.getElementById('buy-' + up.id);
+      btn.textContent = buyMode === 'max' ? (maxN > 1 ? 'Купить ×' + maxN : (maxN === 1 ? 'Купить' : 'Нет данных')) : 'Купить ×' + buyMode;
+      document.getElementById('cost-' + up.id).textContent =
+        (buyMode === 'max' && maxN === 0) ? 'цена: —' : 'цена: ' + fmt(c);
+      document.getElementById('owned-' + up.id).textContent = 'куплено: ' + state.owned[up.id];
+      const can = state.data >= c;
+      btn.disabled = !can;
+      item.classList.toggle('can', can);
+      item.classList.toggle('cant', !can);
+      if (can && !unlocked[up.id]) {
+        unlocked[up.id] = true;
+        showToast('🔓 ' + up.icon + ' ' + up.name + ' — доступно! цена: ' + fmt(c), 'cyan');
+      }
+      const m = multiplier(up);
+      const own = state.owned[up.id];
+      const nextMs = [25, 50, 100].find(t => own < t);
+      document.getElementById('mult-' + up.id).textContent =
+        (m > 1 ? `множитель: ×${m.toFixed(1)}` : '') +
+        (nextMs ? ` · ×2 за ${nextMs}` : ' · все milestones ✓');
+    }
+  }
+
+  // ---------- stats panel ----------
+  function renderStatsPanel() {
+    const rows = document.getElementById('statsRows');
+    const footer = document.getElementById('statsFooter');
+    const totalRate = rate();
+    let html = '';
+    for (const up of UPGRADES) {
+      const owned = state.owned[up.id];
+      if (owned === 0) continue;
+      const r = up.rate * owned * multiplier(up) * crystalMult() * boostRate();
+      const share = totalRate > 0 ? (r / totalRate * 100) : 0;
+      html += '<div class="sp-row">' +
+        '<span class="sp-icon">' + up.icon + '</span>' +
+        '<span class="sp-name">' + up.name + '</span>' +
+        '<span class="sp-rate">+' + fmt(r) + '/с</span>' +
+        '<span class="sp-share">' + share.toFixed(1) + '%</span>' +
+        '<span class="sp-owned">' + owned + '</span>' +
+      '</div>';
+    }
+    rows.innerHTML = html || '<div class="sp-row"><span class="sp-name" style="color:var(--dim)">нет генераторов — начни с шахтёра</span></div>';
+    footer.innerHTML =
+      '<span>уптайм: <b>' + fmtTime(state.playTime || 0) + '</b></span>' +
+      '<span>кристаллы: <b>\u25C8 ' + state.crystals + '</b></span>' +
+      '<span>буст: <b>x' + crystalMult().toFixed(1) + '</b></span>';
+  }
+
+  // ---------- perks panel (ит.20) ----------
+  function buildPerks() {
+    const rows = document.getElementById('perksRows');
+    if (!rows) return;
+    rows.innerHTML = '';
+    for (const pk of PERKS) {
+      const d = document.createElement('div');
+      d.className = 'perk-row';
+      d.id = 'perk-' + pk.id;
+      d.innerHTML =
+        '<span class="p-icon">' + pk.icon + '</span>' +
+        '<div class="p-body">' +
+          '<div class="p-name">' + pk.name + '</div>' +
+          '<div class="p-desc">' + pk.desc + '</div>' +
+          '<div class="p-level" id="plvl-' + pk.id + '"></div>' +
+        '</div>' +
+        '<button class="perk-buy" id="pbuy-' + pk.id + '"></button>';
+      rows.appendChild(d);
+      document.getElementById('pbuy-' + pk.id).addEventListener('click', () => perkBuy(pk.id));
+    }
+  }
+  function renderPerksPanel() {
+    for (const pk of PERKS) {
+      const lv = perkLevel(pk.id);
+      const maxed = lv >= pk.max;
+      const c = perkCost(pk.id);
+      const btn = document.getElementById('pbuy-' + pk.id);
+      const lvd = document.getElementById('plvl-' + pk.id);
+      if (!btn || !lvd) continue;
+      lvd.textContent = maxed ? 'макс. уровень ' + pk.max : 'уровень ' + lv + '/' + pk.max;
+      lvd.classList.toggle('maxed', maxed);
+      if (maxed) {
+        btn.textContent = 'MAX';
+        btn.disabled = true;
+        btn.classList.add('maxed');
+      } else {
+        btn.textContent = '◈ ' + c;
+        btn.disabled = state.crystals < c;
+        btn.classList.remove('maxed');
+      }
+    }
+  }
+
+  // ---------- boosts panel (ит.19) ----------
+  function renderBoostsPanel() {
+    const rows = document.getElementById('boostsRows');
+    const footer = document.getElementById('boostsFooter');
+    if (!rows || !footer) return;
+    const now = Date.now();
+    
+    const rowsData = [];
+    
+    // Rate boost (frenzy)
+    if (now < boostRateEnd) {
+      const secs = Math.ceil((boostRateEnd - now) / 1000);
+      rowsData.push({ icon: '⚡', name: 'Добыча', val: '×7', timer: secs + 'с', active: true });
+    } else {
+      rowsData.push({ icon: '⚡', name: 'Добыча', val: '×1', timer: '', active: false });
+    }
+    
+    // Click boost (storm)
+    if (now < boostClickEnd) {
+      const secs = Math.ceil((boostClickEnd - now) / 1000);
+      rowsData.push({ icon: '🖱️', name: 'Клик', val: '×10', timer: secs + 'с', active: true });
+    } else {
+      rowsData.push({ icon: '🖱️', name: 'Клик', val: '×1', timer: '', active: false });
+    }
+    
+    // Crystal boost
+    const cMult = crystalMult();
+    rowsData.push({ icon: '◈', name: 'Кристаллы', val: '×' + cMult.toFixed(1), timer: '', active: state.crystals > 0 });
+    
+    // Time scale
+    rowsData.push({ icon: '⏱️', name: 'Время', val: '×' + timeScale, timer: '', active: timeScale > 1 });
+    
+    let html = '';
+    for (const r of rowsData) {
+      html += '<div class="bp-row' + (r.active ? ' active' : '') + '">' +
+        '<span class="bp-icon">' + r.icon + '</span>' +
+        '<span class="bp-name">' + r.name + '</span>' +
+        '<span class="bp-val">' + r.val + '</span>' +
+        (r.timer ? '<span class="bp-timer">' + r.timer + '</span>' : '') +
+      '</div>';
+    }
+    rows.innerHTML = html;
+    
+    // Footer: total multiplier
+    const totalMult = cMult * (now < boostRateEnd ? 7 : 1) * (now < boostClickEnd ? 10 : 1);
+    footer.innerHTML = 'итоговый буст: <b>×' + totalMult.toFixed(1) + '</b>';
+  }
+
+  // ---------- game loop ----------
+  let last = performance.now();
+  // ---------- visibility / pause ----------
+  let wasVisible = true;
+  let hiddenSince = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      wasVisible = false;
+      hiddenSince = performance.now();
+      save();
+    } else {
+      const away = performance.now() - hiddenSince;
+      if (away > 60000) {
+        const capped = Math.min(away, offlineCapMs());
+        const earned = rate() * capped / 1000;
+        if (earned > 0) {
+          const before = {};
+          for (const up of UPGRADES) before[up.id] = state.data >= cost(up);
+          state.data += earned;
+          state.total += earned;
+          const newly = UPGRADES.filter(up => !before[up.id] && state.data >= cost(up));
+          showWelcomeBack(away, earned, newly);
+        }
+      }
+      last = performance.now() - 16;
+      wasVisible = true;
+    }
+  });
+
+  function tick(now) {
+    if (!wasVisible) { last = now - 16; return requestAnimationFrame(tick); }
+    if (now - last > 60000) last = now - 16;
+    const dt = (now - last) / 1000;
+    last = now;
+    const gain = rate() * timeScale * dt;
+    if (gain > 0) {
+      state.data += gain;
+      state.total += gain;
+    }
+    state.playTime = (state.playTime || 0) + dt * 1000;
+    checkAchievements();
+    tickGold(now);
+    tickBG(dt);
+    boostChipTicker += dt;
+    if (boostChipTicker >= 1) { boostChipTicker = 0; renderBoostChip(); }
+    render();
+    requestAnimationFrame(tick);
+  }
+
+  // ---------- welcome back ----------
+  const wbModal = document.getElementById('welcomeBack');
+  const wbCloseBtn = document.getElementById('wbCloseBtn');
+  wbCloseBtn.addEventListener('click', () => { wbModal.classList.remove('on'); });
+  wbModal.addEventListener('click', (e) => {
+    if (e.target === wbModal) wbModal.classList.remove('on');
+  });
+
+  function showWelcomeBack(awayMs, earned, newlyUnlocked) {
+    document.getElementById('wbTime').textContent = fmtTime(awayMs);
+    document.getElementById('wbEarned').textContent = '+' + fmt(earned);
+    const unbox = document.getElementById('wbUnlocks');
+    const ulist = document.getElementById('wbUnlocksList');
+    if (newlyUnlocked.length) {
+      unbox.style.display = 'block';
+      ulist.innerHTML = '';
+      for (const up of newlyUnlocked) {
+        const c = cost(up);
+        const d = document.createElement('div');
+        d.className = 'wb-unlock-item';
+        d.innerHTML = '<span class="u-icon">' + up.icon + '</span><span>' + up.name + '</span><span class="u-cost">' + fmt(c) + '</span>';
+        ulist.appendChild(d);
+      }
+    } else {
+      unbox.style.display = 'none';
+    }
+    wbModal.classList.add('on');
+  }
+
+  // ---------- init ----------
+  load();
+  refreshUnlocked();
+  buildShop();
+  buildAchievements();
+  buildPerks();
+  goldNextAt = 10000 + Math.random() * 30000; // первый за 10-40с
+  tickGold._p = performance.now(); // инициализация часов
+  render();
+  requestAnimationFrame(tick);
+  setInterval(save, 5000);
+  window.addEventListener('beforeunload', save);
+})();
+</script>
+</body>
+</html>
