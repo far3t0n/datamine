@@ -523,6 +523,42 @@
   .perk-row .p-desc { font-size: 11px; color: var(--dim); }
   .perk-row .p-level { font-size: 12px; color: var(--neon); font-weight: 700; margin-top: 2px; }
   .perk-row .p-level.maxed { color: var(--gold); text-shadow: 0 0 6px rgba(255,210,74,.5); }
+  .cups-panel {
+    margin-top: 16px;
+    background: rgba(180,75,255,.05);
+    border: 1px solid rgba(180,75,255,.3);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .cups-panel h2 {
+    margin-bottom: 4px;
+    color: var(--neon2);
+    text-shadow: 0 0 8px rgba(180,75,255,.5);
+  }
+  .cups-sub { font-size: 11px; color: var(--dim); margin-bottom: 10px; }
+  .cup-row {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,.02);
+    border: 1px solid rgba(180,75,255,.14);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+  }
+  .cup-row:last-child { margin-bottom: 0; }
+  .cup-row .p-icon { font-size: 18px; width: 24px; text-align: center; }
+  .cup-row .p-body { flex: 1; min-width: 0; }
+  .cup-row .p-name { font-size: 13px; color: var(--text); font-weight: 600; }
+  .cup-row .p-desc { font-size: 11px; color: var(--dim); }
+  .cup-row.owned { border-color: rgba(255,210,74,.4); background: rgba(255,210,74,.05); }
+  .cup-buy {
+    background: linear-gradient(180deg, rgba(180,75,255,.22), rgba(180,75,255,.07));
+    border: 1px solid var(--neon2);
+    color: #e6ccff; font-weight: 700; font-size: 12px;
+    padding: 7px 10px; border-radius: 8px; cursor: pointer;
+  }
+  .cup-buy:hover { box-shadow: 0 0 12px rgba(180,75,255,.4); }
+  .cup-buy:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
+  .cup-buy.owned { opacity: 1; border-color: var(--gold); color: var(--gold); cursor: default; }
   .perk-buy {
     background: linear-gradient(180deg, rgba(180,75,255,.22), rgba(180,75,255,.07));
     border: 1px solid var(--neon2);
@@ -636,6 +672,12 @@
         <div id="perksRows"></div>
       </div>
 
+      <div class="cups-panel">
+        <h2>◈ Кристаллы</h2>
+        <div class="cups-sub">однократные апгрейды — навсегда, не сбрасываются</div>
+        <div id="cupsRows"></div>
+      </div>
+
       <div class="ach-box">
         <h2>Достижения</h2>
         <div class="ach-grid" id="achGrid"></div>
@@ -704,7 +746,7 @@
     { id: 'ai', name: 'AI-Кластер', icon: '🤖', baseCost: 1400000, rate: 10000, desc: 'Добывает 10K д/сек' },
   ];
   const COST_GROWTH = 1.15;
-  const VERSION = '1.28.0';
+  const VERSION = '1.29.0';
   // ---------- click upgrades (v1.26.0) ----------
   const CLICK_UPGRADES = [
     { id: 'cu1', icon: '👆', name: 'Острый пиксель',    cost: 100,    mult: 2,  desc: 'Клик ×2' },
@@ -746,6 +788,29 @@
     return true;
   }
 
+  // Permanent one-shot crystal upgrades (never reset)
+  const CRYSTAL_UPGRADES = [
+    { id: 'cuClick',   icon: '🖱️', name: 'Heavy Click',     cost: 3,  desc: 'Click: x1.25' },
+    { id: 'cuRate',    icon: '⚙️', name: 'Deep Bore', cost: 3,  desc: 'Rate: x1.25' },
+    { id: 'cuOffline', icon: '🌙', name: 'Night Shift',      cost: 5,  desc: 'Offline cap: +2h' },
+    { id: 'cuGold',    icon: '✦',  name: 'Gold Radar',      cost: 5,  desc: 'Golden data: +50% frequency' },
+    { id: 'cuAll',     icon: '💎', name: 'Absolute Coder',  cost: 15, desc: 'Everything: x2 (click and rate)' },
+  ];
+  function cupOwned(id) { return !!(state.crystalUps && state.crystalUps[id]); }
+  function cupBuy(id) {
+    const cu = CRYSTAL_UPGRADES.find(x => x.id === id);
+    if (!cu || cupOwned(id)) return false;
+    if (state.crystals < cu.cost) return false;
+    state.crystals -= cu.cost;
+    if (!state.crystalUps) state.crystalUps = {};
+    state.crystalUps[id] = true;
+    sfx.perk();
+    showToast('◈ ' + cu.icon + ' ' + cu.name + ': ' + cu.desc + ' ok', 'purple');
+    render();
+    save();
+    return true;
+  }
+
   let buyMode = 1; // 1 / 10 / 'max' — количество единиц за покупку
   let timeScale = 1; // 1 / 2 / 4 — ускорение добычи (только idle, без оффлайн/золотого)
 
@@ -759,6 +824,7 @@
     owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0 },
     perks: {},
     clickUps: {},
+    crystalUps: {},
     playTime: 0,
     boostRateEnd: 0,
     boostClickEnd: 0,
@@ -816,8 +882,8 @@
 
   function ratePerkMult() { return 1 + perkLevel('rate') * 0.10; }
   function clickPerkMult() { return 1 + perkLevel('click') * 0.25; }
-  function goldPerkMult() { return 1 + perkLevel('gold') * 0.10; }
-  function offlineCapMs() { return (8 + perkLevel('offline')) * 3600 * 1000; }
+  function goldPerkMult() { return (1 + perkLevel('gold') * 0.10) * (cupOwned('cuGold') ? 1.5 : 1); }
+  function offlineCapMs() { return (8 + perkLevel('offline') + (cupOwned('cuOffline') ? 2 : 0)) * 3600 * 1000; }
 
   // ---------- records (ит.23) ----------
   function ensureRecords() {
@@ -900,7 +966,10 @@
   }
 
   function crystalMult() {
-    return 1 + state.crystals * 0.1;
+    return (1 + state.crystals * 0.1) * (cupOwned('cuRate') ? 1.25 : 1) * (cupOwned('cuAll') ? 2 : 1);
+  }
+  function clickCrystalMult() {
+    return (cupOwned('cuClick') ? 1.25 : 1) * (cupOwned('cuAll') ? 2 : 1);
   }
 
   function potentialCrystals() {
@@ -997,6 +1066,7 @@
       state.achievements = s.achievements || {};
       state.perks = s.perks || {};
       state.clickUps = s.clickUps || {};
+      state.crystalUps = s.crystalUps || {};
       if (s.records && typeof s.records === 'object') {
         state.records = {
           peakRate: s.records.peakRate || 0,
@@ -1249,7 +1319,7 @@
       const s = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
       if (typeof s.data !== 'number' || !s.owned) throw new Error('bad save');
       s.owned = Object.assign({ miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0 }, s.owned);
-      state = Object.assign({ data: 0, total: 0, clicks: 0, crystals: 0, prestiges: 0, achievements: {}, owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0 }, clickUps: {}, lastSave: Date.now() }, s);
+      state = Object.assign({ data: 0, total: 0, clicks: 0, crystals: 0, prestiges: 0, achievements: {}, owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0 }, clickUps: {}, crystalUps: {}, lastSave: Date.now() }, s);
       render(); save();
       showToast('Сохранение загружено ✓');
     } catch (e) { showToast('Ошибка: некорректный код сохранения'); }
@@ -1354,7 +1424,7 @@
   document.getElementById('resetBtn').addEventListener('click', () => {
     if (!confirm('Сбросить весь прогресс?')) return;
     localStorage.removeItem(SAVE_KEY);
-    state = { data: 0, total: 0, clicks: 0, owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0 }, perks: {}, clickUps: {}, crystals: 0, prestiges: 0, achievements: {}, playTime: 0, records: null, lastSave: Date.now() };
+    state = { data: 0, total: 0, clicks: 0, owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0 }, perks: {}, clickUps: {}, crystalUps: {}, crystals: 0, prestiges: 0, achievements: {}, playTime: 0, records: null, lastSave: Date.now() };
     refreshUnlocked();
     render();
     save();
@@ -1409,6 +1479,7 @@
     renderBoostsPanel();
     renderRecordsPanel();
     renderPerksPanel();
+    renderCrystalUpsPanel();
     renderClickUpsPanel();
     for (const up of UPGRADES) {
       const qty = buyQty(up);
@@ -1565,6 +1636,45 @@
       h += '<div class="tt-next">след. ур.: ' + perkEffect(pk, lv + 1) + ' (◈' + c + ')</div>';
     }
     return h;
+  }
+
+  // ---------- crystal upgrades panel ----------
+  function buildCrystalUps() {
+    const rows = document.getElementById('cupsRows');
+    if (!rows) return;
+    rows.innerHTML = '';
+    for (const cu of CRYSTAL_UPGRADES) {
+      const d = document.createElement('div');
+      d.className = 'cup-row';
+      d.id = 'cup-' + cu.id;
+      d.innerHTML =
+        '<span class="p-icon">' + cu.icon + '</span>' +
+        '<div class="p-body">' +
+          '<div class="p-name">' + cu.name + '</div>' +
+          '<div class="p-desc">' + cu.desc + '</div>' +
+        '</div>' +
+        '<button class="cup-buy" id="cbuy-' + cu.id + '"></button>';
+      rows.appendChild(d);
+      document.getElementById('cbuy-' + cu.id).addEventListener('click', () => cupBuy(cu.id));
+    }
+  }
+  function renderCrystalUpsPanel() {
+    for (const cu of CRYSTAL_UPGRADES) {
+      const row = document.getElementById('cup-' + cu.id);
+      const btn = document.getElementById('cbuy-' + cu.id);
+      if (!row || !btn) continue;
+      const owned = cupOwned(cu.id);
+      row.classList.toggle('owned', owned);
+      if (owned) {
+        btn.textContent = 'ok bought';
+        btn.disabled = true;
+        btn.classList.add('owned');
+      } else {
+        btn.textContent = '◈ ' + cu.cost;
+        btn.disabled = state.crystals < cu.cost;
+        btn.classList.remove('owned');
+      }
+    }
   }
 
   // ---------- boosts panel (ит.19) ----------
@@ -1740,6 +1850,7 @@
   buildShop();
   buildAchievements();
   buildPerks();
+    buildCrystalUps();
   buildClickUps();
   goldNextAt = 10000 + Math.random() * 30000; // первый за 10-40с
   tickGold._p = performance.now(); // инициализация часов

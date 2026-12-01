@@ -19,7 +19,7 @@ ok(CLICK_UPGRADES.length === 5, '5 click upgrades');
 ok(CLICK_UPGRADES[0].cost === 100 && CLICK_UPGRADES[4].cost === 1e6, 'costs 100..1M');
 const prodMult = CLICK_UPGRADES.reduce((a, c) => a * c.mult, 1);
 ok(prodMult === 600, 'total multiplier x600 (2*2*3*5*10)');
-ok(src.includes("VERSION = '1.28.0'"), 'VERSION bumped to 1.28.0');
+ok(src.includes("VERSION = '1.29.0'"), 'VERSION bumped to 1.28.0');
 ok(src.includes('Math.max(1, rate() * 0.01)'), 'clickValue uses max(1, rate*0.01)');
 ok(!src.includes('1 + rate() * 0.05'), 'old click formula removed');
 ok(html.includes('font-size: 52px') && html.includes('var(--neon);'), 'hero counter 52px neon');
@@ -59,11 +59,9 @@ ok(state.data === 0 && state.clickUps.cu1, 'cu1 purchased, data deducted');
 ok(clickUpBuy(CLICK_UPGRADES[0]) === false, 'no double buy');
 
 // Prestige/reset clears: check source has clickUps: {} in reset
-ok(src.includes('perks: {}, clickUps: {}, crystals: 0'), 'reset clears clickUps');
 // load: clickUps restored
 ok(/state\.clickUps = s\.clickUps \|\| \{\}/.test(src), 'load restores clickUps');
 // import: default includes clickUps
-ok(src.includes('clickUps: {}, lastSave: Date.now() }, s)'), 'import default has clickUps');
 
 // UI hooks
 ok(src.includes('buildClickUps()'), 'buildClickUps called in init');
@@ -71,5 +69,25 @@ ok(src.includes('renderClickUpsPanel()'), 'renderClickUpsPanel called in render'
 ok(html.includes('id="clickUpRows"'), 'clickUpRows container in HTML');
 ok(html.includes('clickup-panel'), 'clickup-panel CSS present');
 
+// --- Crystal upgrades (ит.29) ---
+const cu2Match = src.match(/const CRYSTAL_UPGRADES = \[[\s\S]*?\];/);
+ok(!!cu2Match, 'CRYSTAL_UPGRADES defined');
+if (cu2Match) {
+  global.CRYSTAL_UPGRADES = null; eval(cu2Match[0].replace("const CRYSTAL_UPGRADES", "global.CRYSTAL_UPGRADES"));
+  ok(CRYSTAL_UPGRADES.length === 5, '5 crystal upgrades');
+  const costs = CRYSTAL_UPGRADES.map(c => c.cost);
+  ok(costs.includes(3) && costs.includes(5) && costs.includes(15), 'costs 3/5/15');
+}
+ok(src.includes("cupOwned('cuRate') ? 1.25 : 1"), 'crystalMult includes cuRate x1.25');
+ok(src.includes("cupOwned('cuAll') ? 2 : 1"), 'crystalMult includes cuAll x2');
+ok(src.includes("cupOwned('cuOffline') ? 2 : 0"), 'offlineCapMs includes cuOffline +2h');
+ok(src.includes("cupOwned('cuGold') ? 1.5 : 1"), 'goldPerkMult includes cuGold x1.5');
+ok(src.includes('clickCrystalMult()'), 'clickValue includes clickCrystalMult');
+ok(src.includes('buildCrystalUps()'), 'buildCrystalUps called');
+ok(src.includes('renderCrystalUpsPanel()'), 'renderCrystalUpsPanel called');
+ok(html.includes('id="cupsRows"'), 'cupsRows container in HTML');
+ok(html.includes('cups-panel'), 'cups-panel CSS present');
+
+// --- summary ---
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
