@@ -39,8 +39,10 @@
     position: fixed; inset: 0; z-index: -1; pointer-events: none;
   }
   .sub { text-align: center; color: var(--dim); font-size: 13px; margin-bottom: 18px; letter-spacing: 1px; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
   @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+  /* design-columns: магазин слева на desktop */
+  @media (min-width: 701px) { .grid > .card:nth-child(1) { order: -1; } }
 
   .card {
     background: linear-gradient(180deg, var(--panel) 0%, var(--panel2) 100%);
@@ -630,6 +632,17 @@
 
   <div class="grid">
     <div class="card">
+      <h2>Магазин</h2>
+      <div class="buy-mode" id="buyModeBar">
+        <span>покупка:</span>
+        <button class="mode-btn on" id="mode1" data-mode="1">×1</button>
+        <button class="mode-btn" id="mode10" data-mode="10">×10</button>
+        <button class="mode-btn" id="modeMax" data-mode="max">MAX</button>
+      </div>
+      <div id="shop"></div>
+    </div>
+
+    <div class="card">
       <div class="counter">
         <div class="data-val" id="dataVal">0</div>
         <div class="data-label">данные</div>
@@ -701,16 +714,6 @@
       </div>
 
     </div>
-
-    <div class="card">
-      <h2>Магазин</h2>
-      <div class="buy-mode" id="buyModeBar">
-        <span>покупка:</span>
-        <button class="mode-btn on" id="mode1" data-mode="1">×1</button>
-        <button class="mode-btn" id="mode10" data-mode="10">×10</button>
-        <button class="mode-btn" id="modeMax" data-mode="max">MAX</button>
-      </div>
-      <div id="shop"></div>
     </div>
   </div>
 </div>
@@ -746,7 +749,7 @@
     { id: 'ai', name: 'AI-Кластер', icon: '🤖', baseCost: 1400000, rate: 10000, desc: 'Добывает 10K д/сек' },
   ];
   const COST_GROWTH = 1.15;
-  const VERSION = '1.29.0';
+  const VERSION = '1.30.0';
   // ---------- click upgrades (v1.26.0) ----------
   const CLICK_UPGRADES = [
     { id: 'cu1', icon: '👆', name: 'Острый пиксель',    cost: 100,    mult: 2,  desc: 'Клик ×2' },
