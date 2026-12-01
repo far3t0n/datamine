@@ -491,6 +491,20 @@
   .perk-buy:hover { box-shadow: 0 0 12px rgba(180,75,255,.5); }
   .perk-buy:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
   .perk-buy.maxed { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 8px rgba(255,210,74,.3); }
+  .perk-row { position: relative; }
+  .perk-tip {
+    position: absolute; left: 8px; right: 8px; bottom: calc(100% + 6px);
+    background: rgba(10,14,24,.97); border: 1px solid rgba(180,75,255,.5);
+    border-radius: 8px; padding: 8px 10px; font-size: 11px; line-height: 1.5;
+    color: var(--text); z-index: 50; pointer-events: none;
+    box-shadow: 0 0 14px rgba(180,75,255,.35);
+    opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s;
+  }
+  .perk-row:hover .perk-tip, .perk-row:focus-within .perk-tip { opacity: 1; transform: translateY(0); }
+  .perk-tip .tt-name { color: var(--neon); font-weight: 700; }
+  .perk-tip .tt-cur { color: var(--dim); }
+  .perk-tip .tt-next { color: var(--gold); }
+  .perk-tip .tt-max { color: var(--gold); font-weight: 700; }
 
 </style>
 </head>
@@ -1275,7 +1289,8 @@
           '<div class="p-desc">' + pk.desc + '</div>' +
           '<div class="p-level" id="plvl-' + pk.id + '"></div>' +
         '</div>' +
-        '<button class="perk-buy" id="pbuy-' + pk.id + '"></button>';
+        '<button class="perk-buy" id="pbuy-' + pk.id + '"></button>' +
+        '<div class="perk-tip" id="ptip-' + pk.id + '"></div>';
       rows.appendChild(d);
       document.getElementById('pbuy-' + pk.id).addEventListener('click', () => perkBuy(pk.id));
     }
@@ -1299,7 +1314,27 @@
         btn.disabled = state.crystals < c;
         btn.classList.remove('maxed');
       }
+      const tip = document.getElementById('ptip-' + pk.id);
+      if (tip) tip.innerHTML = tipHTML(pk, lv, c);
     }
+  }
+  // tooltip для perks (ит.22): hover → текущий/следующий эффект
+  function perkEffect(pk, lv) {
+    if (pk.id === 'click')   return '×' + (1 + lv * 0.25).toFixed(2) + ' клик';
+    if (pk.id === 'rate')    return '×' + (1 + lv * 0.10).toFixed(2) + ' добыча';
+    if (pk.id === 'gold')    return '×' + (1 + lv * 0.10).toFixed(2) + ' к золотым';
+    if (pk.id === 'offline') return (8 + lv) + 'ч оффлайн-кап';
+    return '';
+  }
+  function tipHTML(pk, lv, c) {
+    let h = '<div class="tt-name">' + pk.icon + ' ' + pk.name + '</div><div>' + pk.desc + '</div>';
+    h += '<div class="tt-cur">сейчас: ' + perkEffect(pk, lv) + '</div>';
+    if (lv >= pk.max) {
+      h += '<div class="tt-max">максимальный уровень</div>';
+    } else {
+      h += '<div class="tt-next">след. ур.: ' + perkEffect(pk, lv + 1) + ' (◈' + c + ')</div>';
+    }
+    return h;
   }
 
   // ---------- boosts panel (ит.19) ----------
