@@ -822,9 +822,10 @@
     { id: 'dc',      name: 'Дата-центр', icon: '🏢', baseCost: 12000,  rate: 300,  desc: 'Добывает 300 д/сек' },
     { id: 'quantum', name: 'Квантовый', icon: '⚛️', baseCost: 130000, rate: 2000, desc: 'Добывает 2000 д/сек' },
     { id: 'ai', name: 'AI-Кластер', icon: '🤖', baseCost: 1400000, rate: 10000, desc: 'Добывает 10K д/сек' },
+    { id: 'singularity', name: 'Сингулярность', icon: '🌀', baseCost: 20000000, rate: 100000, desc: 'Добывает 100K д/сек' },
   ];
   const COST_GROWTH = 1.15;
-  const VERSION = '1.34.0';
+  const VERSION = '1.35.0';
   // ---------- click upgrades (v1.26.0) ----------
   const CLICK_UPGRADES = [
     { id: 'cu1', icon: '👆', name: 'Острый пиксель',    cost: 100,    mult: 2,  desc: 'Клик ×2' },
@@ -946,7 +947,7 @@
     crystals: 0,
     prestiges: 0,
     achievements: {},
-    owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0 },
+    owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0, singularity: 0 },
     perks: {},
     clickUps: {},
     crystalUps: {},
@@ -1188,7 +1189,7 @@
       state.data = s.data || 0;
       state.total = s.total || 0;
       state.clicks = s.clicks || 0;
-      state.owned = Object.assign({ miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0 }, s.owned);
+      state.owned = Object.assign({ miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0, singularity: 0 }, s.owned);
       state.crystals = s.crystals || 0;
       state.prestiges = s.prestiges || 0;
       state.playTime = s.playTime || 0;
@@ -1449,8 +1450,8 @@
     try {
       const s = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
       if (typeof s.data !== 'number' || !s.owned) throw new Error('bad save');
-      s.owned = Object.assign({ miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0 }, s.owned);
-      state = Object.assign({ data: 0, total: 0, clicks: 0, crystals: 0, prestiges: 0, achievements: {}, owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0 }, clickUps: {}, crystalUps: {}, lastSave: Date.now() }, s);
+      s.owned = Object.assign({ miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0, singularity: 0 }, s.owned);
+      state = Object.assign({ data: 0, total: 0, clicks: 0, crystals: 0, prestiges: 0, achievements: {}, owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0, singularity: 0 }, clickUps: {}, crystalUps: {}, lastSave: Date.now() }, s);
       render(); save();
       showToast('Сохранение загружено ✓');
     } catch (e) { showToast('Ошибка: некорректный код сохранения'); }
@@ -1555,7 +1556,7 @@
   document.getElementById('resetBtn').addEventListener('click', () => {
     if (!confirm('Сбросить весь прогресс?')) return;
     localStorage.removeItem(SAVE_KEY);
-    state = { data: 0, total: 0, clicks: 0, owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0 }, perks: {}, clickUps: {}, crystalUps: {}, crystals: 0, prestiges: 0, achievements: {}, playTime: 0, records: null, lastSave: Date.now() };
+    state = { data: 0, total: 0, clicks: 0, owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0, singularity: 0 }, perks: {}, clickUps: {}, crystalUps: {}, crystals: 0, prestiges: 0, achievements: {}, playTime: 0, records: null, lastSave: Date.now() };
     refreshUnlocked();
     render();
     save();
@@ -1571,7 +1572,7 @@
     state.prestiges++;
     state.data = 0;
     state.total = 0;
-    state.owned = { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0 };
+    state.owned = { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0, ai: 0, singularity: 0 };
     // playTime сохраняется (общее время игры)
     refreshUnlocked();
     render();
