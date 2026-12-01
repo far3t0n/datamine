@@ -1,3 +1,4 @@
 node_modules/
 *.bak
 .git/
+PLAN.md
