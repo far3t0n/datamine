@@ -174,8 +174,14 @@
     50% { box-shadow: 0 0 42px rgba(0,240,255,.75), inset 0 0 44px rgba(0,240,255,.3); }
   }
   #clickBtn { animation: pulseBtn 2.2s ease-in-out infinite; }
-  .shop-item.can { box-shadow: 0 0 14px rgba(45,255,154,.25); }
-  .shop-item.can .buy-btn { box-shadow: 0 0 10px rgba(45,255,154,.4); border-color: var(--ok); color: var(--ok); }
+  .shop-item.can { box-shadow: 0 0 18px rgba(45,255,154,.35), 0 0 36px rgba(45,255,154,.12); border-color: rgba(45,255,154,.6); opacity: 1; }
+  .shop-item.can .buy-btn { box-shadow: 0 0 12px rgba(45,255,154,.5); border-color: var(--ok); color: var(--ok); }
+  .shop-item.cant { filter: saturate(.6); }
+  .shop-item.just-unlocked { animation: unlockPulse .5s ease-in-out 2; }
+  @keyframes unlockPulse {
+    0%, 100% { box-shadow: 0 0 14px rgba(45,255,154,.3); }
+    50% { box-shadow: 0 0 34px rgba(45,255,154,.85), 0 0 60px rgba(45,255,154,.3); }
+  }
   .particle {
     position: fixed; pointer-events: none; z-index: 98;
     width: 6px; height: 6px; border-radius: 50%;
@@ -785,7 +791,7 @@
     { id: 'ai', name: 'AI-Кластер', icon: '🤖', baseCost: 1400000, rate: 10000, desc: 'Добывает 10K д/сек' },
   ];
   const COST_GROWTH = 1.15;
-  const VERSION = '1.31.0';
+  const VERSION = '1.32.0';
   // ---------- click upgrades (v1.26.0) ----------
   const CLICK_UPGRADES = [
     { id: 'cu1', icon: '👆', name: 'Острый пиксель',    cost: 100,    mult: 2,  desc: 'Клик ×2' },
@@ -1590,6 +1596,8 @@
       if (can && !unlocked[up.id]) {
         unlocked[up.id] = true;
         showToast('🔓 ' + up.icon + ' ' + up.name + ' — доступно! цена: ' + fmt(c), 'cyan');
+        item.classList.add('just-unlocked');
+        setTimeout(() => item.classList.remove('just-unlocked'), 1100);
       }
       const m = multiplier(up);
       const own = state.owned[up.id];
