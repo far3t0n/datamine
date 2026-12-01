@@ -623,6 +623,30 @@
   .cu-row.owned { border-color: rgba(255,210,74,.35); }
   .cu-row.locked { opacity: .55; }
 
+  /* ===== Collapsible panels (v1.31.0) ===== */
+  .foldable { padding: 0 !important; }
+  .fold-head {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    background: none; border: none; cursor: pointer;
+    font-size: 15px; font-weight: 700; letter-spacing: .5px;
+    padding: 12px 16px; font-family: inherit;
+  }
+  .fold-head .fh-title { flex: 1; text-align: left; }
+  .fold-badge {
+    min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+    background: #ff4757; color: #fff; font-size: 11px; font-weight: 700;
+    display: none; align-items: center; justify-content: center;
+    box-shadow: 0 0 8px rgba(255,71,87,.6);
+  }
+  .fold-badge.show { display: inline-flex; }
+  .fold-badge.glow { animation: foldGlow 1.2s infinite alternate; }
+  .fold-caret { color: var(--dim); font-size: 12px; transition: transform .3s; }
+  .foldable.open .fold-caret { transform: rotate(90deg); }
+  .fold-body { max-height: 0; overflow: hidden; transition: max-height .3s ease; }
+  .foldable.open .fold-body { max-height: 600px; }
+  .fold-inner { padding: 0 16px 14px 16px; }
+  @keyframes foldGlow { from { box-shadow: 0 0 4px rgba(255,71,87,.5); } to { box-shadow: 0 0 14px rgba(255,71,87,.9); } }
+
 </style>
 </head>
 <body>
@@ -679,38 +703,50 @@
         <button class="prestige-btn" id="prestigeBtn">Переродиться</button>
       </div>
 
-      <div class="perks-panel">
-        <h2>◈ Рекорды</h2>
+      <div class="perks-panel foldable" id="panelPerks">
+        <button class="fold-head" data-panel="perks"><span class="fh-title" style="color:var(--neon2);text-shadow:0 0 8px rgba(180,75,255,.5)">◈ Перки</span><span class="fold-badge" id="foldBadgePerks"></span><span class="fold-caret">▶</span></button>
+        <div class="fold-body"><div class="fold-inner">
         <div class="perks-sub">перманентные бонусы за кристаллы (не сбрасываются)</div>
         <div id="perksRows"></div>
+        </div></div>
       </div>
 
-      <div class="cups-panel">
-        <h2>◈ Кристаллы</h2>
+      <div class="cups-panel foldable" id="panelCups">
+        <button class="fold-head" data-panel="cups"><span class="fh-title" style="color:var(--neon2);text-shadow:0 0 8px rgba(180,75,255,.5)">◈ Кристаллы</span><span class="fold-badge" id="foldBadgeCups"></span><span class="fold-caret">▶</span></button>
+        <div class="fold-body"><div class="fold-inner">
         <div class="cups-sub">однократные апгрейды — навсегда, не сбрасываются</div>
         <div id="cupsRows"></div>
+        </div></div>
       </div>
 
-      <div class="ach-box">
-        <h2>Достижения</h2>
+      <div class="ach-box foldable" id="panelAch">
+        <button class="fold-head" data-panel="ach"><span class="fh-title" style="color:var(--text)">🏅 Достижения</span><span class="fold-badge" id="foldBadgeAch"></span><span class="fold-caret">▶</span></button>
+        <div class="fold-body"><div class="fold-inner">
         <div class="ach-grid" id="achGrid"></div>
+        </div></div>
       </div>
 
-      <div class="stats-panel">
-        <h2>Статистика</h2>
+      <div class="stats-panel foldable" id="panelStats">
+        <button class="fold-head" data-panel="stats"><span class="fh-title" style="color:var(--text)">📊 Статистика</span><span class="fold-badge" id="foldBadgeStats"></span><span class="fold-caret">▶</span></button>
+        <div class="fold-body"><div class="fold-inner">
         <div id="statsRows"></div>
         <div class="sp-footer" id="statsFooter"></div>
+        </div></div>
       </div>
-      <div class="boosts-panel">
-        <h2>⚡ Бусты</h2>
+      <div class="boosts-panel foldable" id="panelBoosts">
+        <button class="fold-head" data-panel="boosts"><span class="fh-title" style="color:var(--gold);text-shadow:0 0 8px rgba(255,210,74,.5)">⚡ Бусты</span><span class="fold-badge" id="foldBadgeBoosts"></span><span class="fold-caret">▶</span></button>
+        <div class="fold-body"><div class="fold-inner">
         <div id="boostsRows"></div>
         <div class="bp-footer" id="boostsFooter"></div>
+        </div></div>
       </div>
 
-      <div class="records-panel">
-        <h2>🏆 Рекорды</h2>
+      <div class="records-panel foldable" id="panelRecords">
+        <button class="fold-head" data-panel="records"><span class="fh-title" style="color:#34d399;text-shadow:0 0 8px rgba(52,211,153,.5)">🏆 Рекорды</span><span class="fold-badge" id="foldBadgeRecords"></span><span class="fold-caret">▶</span></button>
+        <div class="fold-body"><div class="fold-inner">
         <div class="rp-sub">перманентно — не сбрасываются ни при чём</div>
         <div class="rp-grid" id="recordsGrid"></div>
+        </div></div>
       </div>
 
     </div>
@@ -749,7 +785,7 @@
     { id: 'ai', name: 'AI-Кластер', icon: '🤖', baseCost: 1400000, rate: 10000, desc: 'Добывает 10K д/сек' },
   ];
   const COST_GROWTH = 1.15;
-  const VERSION = '1.30.0';
+  const VERSION = '1.31.0';
   // ---------- click upgrades (v1.26.0) ----------
   const CLICK_UPGRADES = [
     { id: 'cu1', icon: '👆', name: 'Острый пиксель',    cost: 100,    mult: 2,  desc: 'Клик ×2' },
@@ -785,6 +821,7 @@
     if (!state.perks) state.perks = {};
     state.perks[id] = lv + 1;
     sfx.perk();
+    if (!foldOpen['perks']) { markFoldDirty('perks'); foldRender(); }
     showToast('◈ Рекорд: ' + pk.name + ' — уровень ' + (lv + 1), 'purple');
     render();
     save();
@@ -808,6 +845,7 @@
     if (!state.crystalUps) state.crystalUps = {};
     state.crystalUps[id] = true;
     sfx.perk();
+    if (!foldOpen['cups']) { markFoldDirty('cups'); foldRender(); }
     showToast('◈ ' + cu.icon + ' ' + cu.name + ': ' + cu.desc + ' ok', 'purple');
     render();
     save();
@@ -816,6 +854,51 @@
 
   let buyMode = 1; // 1 / 10 / 'max' — количество единиц за покупку
   let timeScale = 1; // 1 / 2 / 4 — ускорение добычи (только idle, без оффлайн/золотого)
+
+  // ---------- collapsible panels (v1.31.0) ----------
+  const FOLD_OPEN_KEY = 'datamine_fold_v1';
+  let foldOpen = {};
+  try { foldOpen = JSON.parse(localStorage.getItem(FOLD_OPEN_KEY)) || {}; } catch (e) { foldOpen = {}; }
+  let foldDirty = {};
+  let foldDirtyAt = {}; // timestamp последнего «нового» для glow
+  function foldSave() {
+    try { localStorage.setItem(FOLD_OPEN_KEY, JSON.stringify(foldOpen)); } catch (e) {}
+  }
+  function markFoldDirty(key) {
+    foldDirty[key] = (foldDirty[key] || 0) + 1;
+    foldDirtyAt[key] = Date.now();
+  }
+  function foldRender() {
+    for (const k of Object.keys(foldOpen)) {
+      const el = document.getElementById('panel' + k);
+      if (el) el.classList.toggle('open', !!foldOpen[k]);
+    }
+    const now = Date.now();
+    const badgeMap = { stats: 'foldBadgeStats', boosts: 'foldBadgeBoosts', records: 'foldBadgeRecords', perks: 'foldBadgePerks', cups: 'foldBadgeCups', ach: 'foldBadgeAch' };
+    for (const k of Object.keys(badgeMap)) {
+      const b = document.getElementById(badgeMap[k]);
+      if (!b) continue;
+      const n = foldDirty[k] || 0;
+      if (n > 0 && !foldOpen[k]) {
+        b.textContent = n > 99 ? '99+' : String(n);
+        b.classList.add('show');
+        b.classList.toggle('glow', now - (foldDirtyAt[k] || 0) < 60000);
+      } else {
+        b.classList.remove('show', 'glow');
+      }
+    }
+  }
+  function foldToggle(key) {
+    foldOpen[key] = !foldOpen[key];
+    foldSave();
+    if (foldOpen[key]) foldDirty[key] = 0;
+    foldRender();
+  }
+  document.addEventListener('click', (e) => {
+    const h = e.target.closest('.fold-head');
+    if (h) foldToggle(h.getAttribute('data-panel'));
+  });
+  function foldInit() { foldRender(); }
 
   let state = {
     data: 0,
@@ -896,6 +979,7 @@
   function recordToast(msg) {
     if (Date.now() - recToastAt < 3000) return; // не спамим
     recToastAt = Date.now();
+    if (!foldOpen['records']) { markFoldDirty('records'); foldRender(); }
     showToast('🏆 Новый рекорд! ' + msg, 'purple');
     sfx.record();
   }
@@ -1024,7 +1108,10 @@
         showToast('🏆 Достижение: ' + a.name);
       }
     }
-    if (newly) renderAchievements();
+    if (newly) {
+      renderAchievements();
+      if (!foldOpen['ach']) { markFoldDirty('ach'); foldRender(); }
+    }
   }
 
   function buildAchievements() {
@@ -1158,9 +1245,11 @@
     const r = Math.random();
     if (r < 0.5) {
       boostRateEnd = Date.now() + 30000;
+      if (!foldOpen['boosts']) { markFoldDirty('boosts'); foldRender(); }
       showToast('✦ ЗОЛОТЫЕ ДАННЫЕ! Frenzy: x7 добыча на 30 сек');
     } else if (r < 0.8) {
       boostClickEnd = Date.now() + 15000;
+      if (!foldOpen['boosts']) { markFoldDirty('boosts'); foldRender(); }
       showToast('✦ ЗОЛОТЫЕ ДАННЫЕ! Шторм кликов: x10 клик на 15 сек');
     } else {
       const lump = Math.max(rate() * 60, clickValue() * 100);
@@ -1855,6 +1944,7 @@
   buildPerks();
     buildCrystalUps();
   buildClickUps();
+  foldInit();
   goldNextAt = 10000 + Math.random() * 30000; // первый за 10-40с
   tickGold._p = performance.now(); // инициализация часов
   render();
