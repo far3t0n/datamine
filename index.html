@@ -573,7 +573,7 @@
         <div class="stat"><div class="v" id="clicksVal">0</div><div class="l">кликов</div></div>
       </div>
       <button class="reset-btn" id="resetBtn">Сбросить прогресс</button>
-      <div class="save-bar"><button id="saveExportBtn">Экспорт</button><button id="saveImportBtn">Импорт</button><button id="muteBtn">🔊 Звук</button></div>
+      <div class="save-bar"><button id="saveExportBtn">Экспорт</button><button id="saveImportBtn">Импорт</button><button id="muteBtn">🔊 Звук</button><span id="verBadge" style="margin-left:auto;font-size:11px;color:#555;align-self:center;"></span></div>
       <div class="time-mode" id="timeModeBar">
         <span>скорость:</span>
         <button class="mode-btn on" id="tscale1" data-ts="1">×1</button>
@@ -660,6 +660,7 @@
     { id: 'quantum', name: 'Квантовый', icon: '⚛️', baseCost: 130000, rate: 2000, desc: 'Добывает 2000 д/сек' },
   ];
   const COST_GROWTH = 1.15;
+  const VERSION = '1.25.0';
   const SAVE_KEY = 'datamine_save_v1';
   const OFFLINE_CAP_MS = 8 * 3600 * 1000; // 8 часов
   const GOLD_MIN_MS = 40000, GOLD_MAX_MS = 90000;
@@ -1157,6 +1158,7 @@
   try { muted = localStorage.getItem('datamine_muted') === '1'; } catch (e) {}
   const muteBtn = document.getElementById('muteBtn');
   muteBtn.textContent = muted ? '🔇 Звук' : '🔊 Звук';
+  document.getElementById('verBadge').textContent = 'v' + VERSION;
   muteBtn.addEventListener('click', toggleMute);
 
   // ---------- export / import save ----------
