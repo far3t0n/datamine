@@ -57,6 +57,7 @@
 - [x] Панель рекордов (Perks): 4 перманентных бонуса за кристаллы (ит.20, 2026-12-01)
 - [x] Достижения за perks: 4 шт (perk1, perk5, perk10, perkMax) + отдельный sfx.perk (ит.21, 2026-12-01)
 - [x] Tooltip на perks: hover → текущий/следующий эффект + цена (ит.22, 2026-12-01)
+- [x] Панель рекордов (🏆 peak rate, лучший клик, лучший джекпот, пик/мин, топ-3 генераторы по добытому) — перманентно (ит.23, 2026-12-01)
 
 ## Заметки для следующих сессий:
 - Читать этот файл ПЕРЕД началом работы
@@ -236,6 +237,25 @@
 - [x] Опционально: достижения за perks (permanently unlocked, не сбрасываются) (ит.21, 2026-12-01)
 - [x] Опционально: звук при покупке perks (отдельный sfx) (ит.21, 2026-12-01)
 - [x] Опционально: tooltip на perks (hover → описание эффекта) (ит.22, 2026-12-01)
+- [x] Панель рекордов (ит.23, 2026-12-01) — см. заметки
+- [ ] Опционально: звук/эффект при обновлении рекорда (разовый toast "🏆 Новый рекорд!" + sfx, когда peakRate/bestClick/jackpot/peakPerMin обновляется)
+- [ ] Опционально: панель логов событий (последние N: покупки, золотые, рекорды, ачивки) — скролл-лист
+- [ ] Опционально: "назад в будущее" — статистика по престижам (сколько кристаллов за каждый, когда)
+- [ ] Опционально: горячие клавиши (1-5 = покупка генератора, M = mute, E = export)
+
+- Ит.23 (2026-12-01): панель рекордов (🏆) — перманентные достижения, не сбрасываются НИЧЕМ (ни престиж, ни оффлайн, ни ничего).
+  - 4 карточки: ⚡ Пиковый rate (д/с), 🖱️ Лучший клик (д), 💰 Лучший джекпот (д), 📈 Пик за минуту (д)
+  - 🏭 Топ добытчиков: топ-3 генератора по cumulative mined (genMined), с % от всего добытого (все 5, не только топ-3)
+  - state.records = { peakRate, bestClick, bestJackpot, peakPerMin, genMined: {id: n} } — в localStorage
+  - bumpRecords(dt) в tick(): peakRate = max(peakRate, rate()), genMined += gain * share/r, peakPerMin ~1с окно
+  - recordClick(gain) в click-handler, recordJackpot(lump) в gold-jackpot
+  - Фикс: fmt() теперь 1 десятичный знак для n<10 (bestClick 7.2 не округлялся до 7)
+  - CSS: .records-panel (green neon #34d399), .rp-grid (auto-fill minmax 190px), .rp-card, .rp-card-wide (top-3, 1/-1)
+  - Тесты: 14/14 PASS (sim_records.js), 108/108 старых PASS (sim_real2 11 + sim_real3 19 + sim_ms 8 + sim_ts 8 + sim_max 27 + sim_perks 21 + sim_pach 13)
+  - Browser: chrome-headless-shell 158, 0 ошибок, 5 cards + 3 topRows, bestClick 7.2 отображается, клик обновляет bestClick
+  - Скриншот: /home/u/.hermes/cache/scratch/shot_records23.png
+  - Скрипт sim: /home/u/.hermes/cache/scratch/sim_records.js
+  - Скрипт browser: /home/u/.hermes/cache/scratch/records_vis.js
 
 ## СТАРЫЕ ЗАКРЫТЫЕ ШАГИ:
 - [x] Достижения: 11 штук (ит.4 + ит.5)
