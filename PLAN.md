@@ -238,7 +238,7 @@
 - [x] Опционально: звук при покупке perks (отдельный sfx) (ит.21, 2026-12-01)
 - [x] Опционально: tooltip на perks (hover → описание эффекта) (ит.22, 2026-12-01)
 - [x] Панель рекордов (ит.23, 2026-12-01) — см. заметки
-- [ ] Опционально: звук/эффект при обновлении рекорда (разовый toast "🏆 Новый рекорд!" + sfx, когда peakRate/bestClick/jackpot/peakPerMin обновляется)
+- [x] Звук/эффект при обновлении рекорда (toast "🏆 Новый рекорд!" + sfx.record) (ит.24, 2026-12-01)
 - [ ] Опционально: панель логов событий (последние N: покупки, золотые, рекорды, ачивки) — скролл-лист
 - [ ] Опционально: "назад в будущее" — статистика по престижам (сколько кристаллов за каждый, когда)
 - [ ] Опционально: горячие клавиши (1-5 = покупка генератора, M = mute, E = export)
@@ -256,6 +256,16 @@
   - Скриншот: /home/u/.hermes/cache/scratch/shot_records23.png
   - Скрипт sim: /home/u/.hermes/cache/scratch/sim_records.js
   - Скрипт browser: /home/u/.hermes/cache/scratch/records_vis.js
+
+- Ит.24 (2026-12-01): звук/эффект при обновлении рекорда.
+  - recordToast(msg): toast "🏆 Новый рекорд! ..." (purple) + sfx.record(); throttle 3с (recToastAt) — не спамим при rapid-покупках
+  - sfx.record: 3-тона 784/1047/1568 Гц (sine) — выше по тону, чем achieve
+  - Точки: bumpRecords (peakRate, peakPerMin), recordClick (bestClick), recordJackpot (bestJackpot)
+  - genMined не тостит (обновляется каждый tick — спам)
+  - Тесты: 121/121 PASS (sim_real2 11 + sim_real3 19 + sim_ms 8 + sim_ts 8 + sim_max 27 + sim_perks 21 + sim_pach 13 + sim_records 14)
+  - Browser: chrome-headless-shell 158, 0 ошибок, toast "🏆 Новый рекорд! лучший клик: 5.5 д" при bestClick 1.0 → клик 5.5
+  - Скриншот: /home/u/.hermes/cache/scratch/shot_record24.png
+  - Скрипт browser: /home/u/.hermes/cache/scratch/record24_vis.js
 
 ## СТАРЫЕ ЗАКРЫТЫЕ ШАГИ:
 - [x] Достижения: 11 штук (ит.4 + ит.5)

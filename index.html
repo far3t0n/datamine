@@ -769,10 +769,20 @@
   function ensureRecords() {
     if (!state.records) state.records = { peakRate: 0, bestClick: 0, bestJackpot: 0, peakPerMin: 0, genMined: {} };
   }
+  let recToastAt = 0;
+  function recordToast(msg) {
+    if (Date.now() - recToastAt < 3000) return; // не спамим
+    recToastAt = Date.now();
+    showToast('🏆 Новый рекорд! ' + msg, 'purple');
+    sfx.record();
+  }
   function bumpRecords(dt) {
     ensureRecords();
     const r = rate();
-    if (r > state.records.peakRate) state.records.peakRate = r;
+    if (r > state.records.peakRate) {
+      state.records.peakRate = r;
+      recordToast('пиковый rate: ' + fmt(r) + ' д/с');
+    }
     const gain = r * dt;
     for (const up of UPGRADES) {
       if (state.owned[up.id] > 0 && gain > 0) {
@@ -785,18 +795,27 @@
     recMinAcc += gain;
     if (dt >= 1) { // ~1 с: фиксируем p/min
       const perMin = recMinAcc / dt * 60;
-      if (perMin > state.records.peakPerMin) state.records.peakPerMin = perMin;
+      if (perMin > state.records.peakPerMin) {
+        state.records.peakPerMin = perMin;
+        recordToast('пик за минуту: ' + fmt(perMin) + ' д/мин');
+      }
       recMinAcc = 0;
     }
   }
   let recMinAcc = 0;
   function recordClick(gain) {
     ensureRecords();
-    if (gain > state.records.bestClick) state.records.bestClick = gain;
+    if (gain > state.records.bestClick) {
+      state.records.bestClick = gain;
+      recordToast('лучший клик: ' + fmt(gain) + ' д');
+    }
   }
   function recordJackpot(lump) {
     ensureRecords();
-    if (lump > state.records.bestJackpot) state.records.bestJackpot = lump;
+    if (lump > state.records.bestJackpot) {
+      state.records.bestJackpot = lump;
+      recordToast('лучший джекпот: ' + fmt(lump) + ' д');
+    }
   }
 
   function rate() {
@@ -1125,6 +1144,7 @@
     perk:     () => { blip(520, 0.1, 'sine', 0.08); setTimeout(() => blip(780, 0.12, 'sine', 0.07), 80); setTimeout(() => blip(1040, 0.15, 'sine', 0.06), 160); },
     gold:     () => { blip(880, 0.15, 'sine', 0.08); setTimeout(() => blip(1175, 0.2, 'sine', 0.07), 110); },
     achieve:  () => { blip(660, 0.12, 'triangle', 0.07); setTimeout(() => blip(990, 0.18, 'triangle', 0.06), 100); },
+    record:   () => { blip(784, 0.1, 'sine', 0.07); setTimeout(() => blip(1047, 0.12, 'sine', 0.07), 90); setTimeout(() => blip(1568, 0.16, 'sine', 0.06), 180); },
     prestige: () => { blip(220, 0.25, 'sawtooth', 0.05); setTimeout(() => blip(440, 0.3, 'sine', 0.07), 140); },
   };
   function toggleMute() {
