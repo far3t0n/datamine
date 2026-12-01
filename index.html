@@ -452,6 +452,48 @@
   .bp-footer b { color: var(--neon); font-weight: 700; }
 
 
+  /* ===== Records panel (ит.23) ===== */
+  .records-panel {
+    margin-top: 16px;
+    background: rgba(52,211,153,.04);
+    border: 1px solid rgba(52,211,153,.28);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .records-panel h2 {
+    margin-bottom: 4px;
+    color: #34d399;
+    text-shadow: 0 0 8px rgba(52,211,153,.5);
+  }
+  .rp-sub { font-size: 11px; color: var(--dim); margin-bottom: 10px; }
+  .rp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 10px;
+  }
+  .rp-card {
+    background: rgba(255,255,255,.03);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 4px;
+    transition: border-color .2s;
+  }
+  .rp-card .rp-head { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); }
+  .rp-card .rp-icon { font-size: 15px; }
+  .rp-card .rp-val {
+    font-size: 18px; font-weight: 700; color: #34d399;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 8px rgba(52,211,153,.35);
+  }
+  .rp-card .rp-unit { font-size: 11px; color: var(--dim); font-weight: 400; margin-left: 3px; }
+  .rp-card-wide { grid-column: 1 / -1; }
+  .rp-top { display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
+  .rp-top-row { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); }
+  .rp-top-rank { width: 16px; text-align: right; color: var(--gold); font-weight: 700; }
+  .rp-top-name { flex: 1; color: var(--text); }
+  .rp-top-val { color: #34d399; font-variant-numeric: tabular-nums; }
+
   /* ===== Perks panel (ит.20) ===== */
   .perks-panel {
     margin-top: 16px;
@@ -567,6 +609,12 @@
         <div class="bp-footer" id="boostsFooter"></div>
       </div>
 
+      <div class="records-panel">
+        <h2>🏆 Рекорды</h2>
+        <div class="rp-sub">перманентно — не сбрасываются ни при чём</div>
+        <div class="rp-grid" id="recordsGrid"></div>
+      </div>
+
     </div>
 
     <div class="card">
@@ -660,11 +708,13 @@
     playTime: 0,
     boostRateEnd: 0,
     boostClickEnd: 0,
+    records: null, // ит.23: {peakRate, bestClick, bestJackpot, peakPerMin, genMined: {}}
     lastSave: Date.now(),
   };
 
   // ---------- helpers ----------
   function fmt(n) {
+    if (n < 10) return (Math.round(n * 10) / 10).toString();
     if (n < 1000) return Math.floor(n).toString();
     const units = ['K', 'M', 'B', 'T', 'Qa', 'Qi'];
     let u = -1;
@@ -714,6 +764,40 @@
   function clickPerkMult() { return 1 + perkLevel('click') * 0.25; }
   function goldPerkMult() { return 1 + perkLevel('gold') * 0.10; }
   function offlineCapMs() { return (8 + perkLevel('offline')) * 3600 * 1000; }
+
+  // ---------- records (ит.23) ----------
+  function ensureRecords() {
+    if (!state.records) state.records = { peakRate: 0, bestClick: 0, bestJackpot: 0, peakPerMin: 0, genMined: {} };
+  }
+  function bumpRecords(dt) {
+    ensureRecords();
+    const r = rate();
+    if (r > state.records.peakRate) state.records.peakRate = r;
+    const gain = r * dt;
+    for (const up of UPGRADES) {
+      if (state.owned[up.id] > 0 && gain > 0) {
+        const share = up.rate * state.owned[up.id] * multiplier(up);
+        if (share > 0) {
+          state.records.genMined[up.id] = (state.records.genMined[up.id] || 0) + gain * (share / r);
+        }
+      }
+    }
+    recMinAcc += gain;
+    if (dt >= 1) { // ~1 с: фиксируем p/min
+      const perMin = recMinAcc / dt * 60;
+      if (perMin > state.records.peakPerMin) state.records.peakPerMin = perMin;
+      recMinAcc = 0;
+    }
+  }
+  let recMinAcc = 0;
+  function recordClick(gain) {
+    ensureRecords();
+    if (gain > state.records.bestClick) state.records.bestClick = gain;
+  }
+  function recordJackpot(lump) {
+    ensureRecords();
+    if (lump > state.records.bestJackpot) state.records.bestJackpot = lump;
+  }
 
   function rate() {
     let r = 0;
@@ -822,6 +906,15 @@
       state.playTime = s.playTime || 0;
       state.achievements = s.achievements || {};
       state.perks = s.perks || {};
+      if (s.records && typeof s.records === 'object') {
+        state.records = {
+          peakRate: s.records.peakRate || 0,
+          bestClick: s.records.bestClick || 0,
+          bestJackpot: s.records.bestJackpot || 0,
+          peakPerMin: s.records.peakPerMin || 0,
+          genMined: (s.records.genMined && typeof s.records.genMined === 'object') ? s.records.genMined : {},
+        };
+      }
       boostRateEnd = s.boostRateEnd || 0;
       boostClickEnd = s.boostClickEnd || 0;
 
@@ -908,6 +1001,7 @@
     } else {
       const lump = Math.max(rate() * 60, clickValue() * 100);
       state.data += lump; state.total += lump;
+      recordJackpot(lump);
       showToast('✦ ЗОЛОТЫЕ ДАННЫЕ! Jackpot: +' + fmt(lump) + ' данных');
     }
     despawnGold();
@@ -1137,6 +1231,7 @@
     state.data += gain;
     state.total += gain;
     state.clicks++;
+    recordClick(gain);
     const f = document.createElement('div');
     f.className = 'float';
     f.textContent = '+' + fmt(gain);
@@ -1166,7 +1261,7 @@
   document.getElementById('resetBtn').addEventListener('click', () => {
     if (!confirm('Сбросить весь прогресс?')) return;
     localStorage.removeItem(SAVE_KEY);
-    state = { data: 0, total: 0, clicks: 0, owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0 }, perks: {}, crystals: 0, prestiges: 0, achievements: {}, playTime: 0, lastSave: Date.now() };
+    state = { data: 0, total: 0, clicks: 0, owned: { miner: 0, server: 0, neural: 0, dc: 0, quantum: 0 }, perks: {}, crystals: 0, prestiges: 0, achievements: {}, playTime: 0, records: null, lastSave: Date.now() };
     refreshUnlocked();
     render();
     save();
@@ -1219,6 +1314,7 @@
 
     renderStatsPanel();
     renderBoostsPanel();
+    renderRecordsPanel();
     renderPerksPanel();
     for (const up of UPGRADES) {
       const qty = buyQty(up);
@@ -1338,6 +1434,46 @@
   }
 
   // ---------- boosts panel (ит.19) ----------
+  // ---------- records panel (ит.23) ----------
+  function renderRecordsPanel() {
+    const grid = document.getElementById('recordsGrid');
+    if (!grid) return;
+    ensureRecords();
+    const rec = state.records;
+    const cards = [
+      { icon: '⚡', label: 'Пиковый rate', val: rec.peakRate, unit: 'д/с' },
+      { icon: '🖱️', label: 'Лучший клик', val: rec.bestClick, unit: 'д' },
+      { icon: '💰', label: 'Лучший джекпот', val: rec.bestJackpot, unit: 'д' },
+      { icon: '📈', label: 'Пик за минуту', val: rec.peakPerMin, unit: 'д' },
+    ];
+    let html = '';
+    for (const c of cards) {
+      html += '<div class="rp-card">' +
+        '<div class="rp-head"><span class="rp-icon">' + c.icon + '</span>' + c.label + '</div>' +
+        '<div class="rp-val">' + fmt(c.val) + '<span class="rp-unit">' + c.unit + '</span></div>' +
+      '</div>';
+    }
+    const gm = rec.genMined || {};
+    const top = UPGRADES.filter(u => gm[u.id] > 0)
+      .map(u => ({ up: u, v: gm[u.id] }))
+      .sort((a, b) => b.v - a.v)
+      .slice(0, 3);
+    if (top.length) {
+      const totalG = UPGRADES.reduce((s, u) => s + (gm[u.id] || 0), 0);
+      html += '<div class="rp-card rp-card-wide">' +
+        '<div class="rp-head"><span class="rp-icon">🏭</span>Топ добытчиков</div>' +
+        '<div class="rp-top">';
+      for (let i = 0; i < top.length; i++) {
+        const t = top[i];
+        html += '<div class="rp-top-row"><span class="rp-top-rank">' + (i + 1) + '.</span>' +
+          '<span class="rp-top-name">' + t.up.icon + ' ' + t.up.name + '</span>' +
+          '<span class="rp-top-val">' + fmt(t.v) + ' (' + (totalG > 0 ? (t.v / totalG * 100).toFixed(1) : '0.0') + '%)</span></div>';
+      }
+      html += '</div></div>';
+    }
+    grid.innerHTML = html;
+  }
+
   function renderBoostsPanel() {
     const rows = document.getElementById('boostsRows');
     const footer = document.getElementById('boostsFooter');
@@ -1425,6 +1561,7 @@
       state.total += gain;
     }
     state.playTime = (state.playTime || 0) + dt * 1000;
+    bumpRecords(dt);
     checkAchievements();
     tickGold(now);
     tickBG(dt);
