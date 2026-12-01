@@ -19,7 +19,7 @@ ok(CLICK_UPGRADES.length === 5, '5 click upgrades');
 ok(CLICK_UPGRADES[0].cost === 100 && CLICK_UPGRADES[4].cost === 1e6, 'costs 100..1M');
 const prodMult = CLICK_UPGRADES.reduce((a, c) => a * c.mult, 1);
 ok(prodMult === 600, 'total multiplier x600 (2*2*3*5*10)');
-ok(src.includes("VERSION = '1.33.0'"), 'VERSION bumped to 1.31.0');
+ok(src.includes("VERSION = '1.34.0'"), 'VERSION bumped to 1.34.0');
 ok(src.includes('Math.max(1, rate() * 0.01)'), 'clickValue uses max(1, rate*0.01)');
 ok(!src.includes('1 + rate() * 0.05'), 'old click formula removed');
 ok(html.includes('font-size: 42px') && html.includes('var(--neon);'), 'hero counter 52px neon');

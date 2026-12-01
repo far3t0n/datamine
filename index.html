@@ -403,21 +403,54 @@
     box-shadow: 0 0 10px rgba(0,240,255,.35);
   }
 
-  /* ===== Mobile (ит.17) ===== */
+  /* ===== Mobile pass (v1.34.0, design-mobile) ===== */
   @media (max-width: 700px) {
-    body { padding: 12px 8px; }
-    h1 { font-size: 22px; }
+    body { padding: 12px 8px; overscroll-behavior-y: contain; }
+    html { -webkit-overflow-scrolling: touch; }
+    h1 { font-size: 20px; }
+    .sub { font-size: 11px; }
     .card { padding: 10px; }
-    .data-val { font-size: 34px; }
-    #clickBtn { width: 130px; height: 130px; font-size: 14px; }
+    /* counter: 36px, не 48 */
+    .data-val { font-size: 36px; }
+    .data-label { font-size: 11px; }
+    .rate { font-size: 17px; }
+    /* click: 100px */
+    #clickBtn { width: 100px; height: 100px; font-size: 13px; }
+    .clicker-zone { padding: 4px 0; }
+    /* tap-zones 44px+ */
+    .buy-btn { min-height: 44px; padding: 8px 14px; min-width: 64px; font-size: 13px; }
     .save-bar { display: flex; flex-wrap: wrap; gap: 6px; }
-    .save-bar button { flex: 1 1 auto; font-size: 12px; padding: 8px 10px; }
+    .save-bar button { flex: 1 1 auto; min-height: 44px; font-size: 13px; padding: 8px 10px; }
     .time-mode, .buy-mode { flex-wrap: wrap; gap: 6px; }
-    .mode-btn { padding: 8px 12px; }
+    .mode-btn { min-height: 44px; padding: 8px 14px; font-size: 13px; }
+    .reset-btn { min-height: 44px; font-size: 13px; }
+    .prestige-btn { min-height: 44px; }
+    .cu-buy { min-height: 44px; padding: 8px 12px; }
+    .cup-buy { min-height: 44px; padding: 8px 12px; }
+    .perk-buy { min-height: 44px; padding: 8px 12px; }
+    .fold-head { min-height: 44px; font-size: 14px; }
+    .wb-close-btn { min-height: 44px; }
     .shop-item { padding: 8px; gap: 6px; }
-    .buy-btn { padding: 10px 12px; min-width: 64px; }
+    .shop-info { min-width: 0; }
     .ach-grid { grid-template-columns: repeat(3, 1fr); }
     .toast { white-space: normal; max-width: 92vw; text-align: center; }
+    .boosts-panel, .records-panel, .stats-panel { font-size: 13px; }
+    .sp-row, .bp-row { font-size: 13px; }
+    .stat { min-width: 90px; }
+    .stat .v { font-size: 14px; }
+    .perk-row, .perk-tip { font-size: 12px; }
+  }
+  /* touch: без hover-эффектов на touch-устройствах */
+  @media (hover: none) and (pointer: coarse) {
+    #clickBtn:hover, .buy-btn:hover, .mode-btn:hover, .save-bar button:hover,
+    .reset-btn:hover, .prestige-btn:hover, .cu-buy:hover, .cup-buy:hover,
+    .perk-buy:hover, .wb-close-btn:hover, #goldData:hover {
+      box-shadow: inherit;
+      background: inherit;
+      border-color: inherit;
+      color: inherit;
+      transform: none;
+    }
   }
 
 
@@ -791,7 +824,7 @@
     { id: 'ai', name: 'AI-Кластер', icon: '🤖', baseCost: 1400000, rate: 10000, desc: 'Добывает 10K д/сек' },
   ];
   const COST_GROWTH = 1.15;
-  const VERSION = '1.33.0';
+  const VERSION = '1.34.0';
   // ---------- click upgrades (v1.26.0) ----------
   const CLICK_UPGRADES = [
     { id: 'cu1', icon: '👆', name: 'Острый пиксель',    cost: 100,    mult: 2,  desc: 'Клик ×2' },
